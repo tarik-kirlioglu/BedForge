@@ -1,7 +1,7 @@
 import { EnsemblApiError } from "../api/ensembl-client";
 import { liftOverRegion } from "../api/liftover";
-import { fromEnsemblChrom } from "../utils/chromosome";
-import { getChromColumn, getStartColumn, getEndColumn, isZeroBased } from "../utils/format-helpers";
+import { getChromColumn, getStartColumn, getEndColumn, toEnsemblStart, toEnsemblEnd } from "../utils/format-helpers";
+import { applyLiftOver } from "./liftover-mapping";
 import type { Assembly, FileFormat, GenomicRow } from "../types/genomic";
 
 export interface LiftOverOptions {
@@ -14,7 +14,7 @@ export interface LiftOverOptions {
 
 /**
  * Convert one row to the target assembly.
- * Returns null when the row has no equivalent there; throws when the request fails.
+ * Returns null when the row has no clear equivalent there; throws when the request fails.
  */
 export async function liftOverRow(
   row: GenomicRow,
@@ -32,18 +32,11 @@ export async function liftOverRow(
     : start + String(row.REF ?? "").length - 1;
 
   try {
-    const mapped = await liftOverRegion(
+    const segments = await liftOverRegion(
       String(row[chromCol] ?? ""), start, end, sourceAssembly, targetAssembly, format, speciesName,
     );
-    if (!mapped) return null;
-
-    const updated: GenomicRow = {
-      ...row,
-      [chromCol]: fromEnsemblChrom(mapped.chrom, useChrPrefix),
-      [startCol]: isZeroBased(format) ? mapped.start - 1 : mapped.start,
-    };
-    if (hasEndColumn) updated[endCol] = mapped.end;
-    return updated;
+    const regionLength = toEnsemblEnd(end, format) - toEnsemblStart(start, format) + 1;
+    return applyLiftOver(row, segments, regionLength, format, useChrPrefix);
   } catch (error) {
     // 400 means Ensembl does not know this region, so it has no equivalent
     if (error instanceof EnsemblApiError && error.status === 400) return null;
@@ -70,7 +63,7 @@ export function collectLiftedRows(
     .map((row) => results.get(row._index))
     .filter((row): row is GenomicRow => !!row);
   if (lifted.length === 0 && rows.length > 0) {
-    throw new Error(`No region has an equivalent in ${targetAssembly}.`);
+    throw new Error(`No region has a clear equivalent in ${targetAssembly}.`);
   }
   return lifted;
 }

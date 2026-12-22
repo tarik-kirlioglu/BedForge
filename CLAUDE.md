@@ -166,7 +166,7 @@ BedForge supports 7 model organisms via configurable `SpeciesConfig` in `types/g
 - `species` and `assembly` stored in `useFileStore`
 - All API operations receive `speciesName` parameter (default: `"human"`)
 - LiftOver only shown for species with 2+ assemblies
-- Ensembl Browser links use `browserBase` + `browserSpecies` from `SpeciesConfig` (plants.ensembl.org for A. thaliana)
+- Ensembl Browser links use `browserBase` + `browserSpecies` from `SpeciesConfig` (plants.ensembl.org for A. thaliana). Older assemblies override `browserBase` (grch37.ensembl.org for GRCh37); GRCm38 has no Ensembl site left and opens UCSC mm10
 
 ## Ensembl REST API
 

@@ -23,7 +23,7 @@ Working with BED, VCF, and GFF3 files usually means switching between command-li
 
 | Operation | Description | Source |
 |-----------|-------------|--------|
-| **LiftOver** | Convert the whole file between assemblies (e.g. GRCh37 ↔ GRCh38). Rows with no equivalent are removed (undoable) | Ensembl API |
+| **LiftOver** | Convert the whole file between assemblies (e.g. GRCh37 ↔ GRCh38). Rows with no clear equivalent (missing or split apart) are removed (undoable) | Ensembl API |
 | **Annotate Genes** | Fetch gene names from Ensembl overlap endpoint; auto-upgrades BED3 to BED4 | Ensembl API |
 | **GC Content** | Calculate GC% for each region; adds `gc_content` column, exported after the standard BED fields | Ensembl API |
 | **Clean Intergenic** | Remove rows with no gene overlap | Ensembl API |
@@ -59,7 +59,7 @@ Working with BED, VCF, and GFF3 files usually means switching between command-li
 |-----------|-------------|
 | **Filter by Chromosome** | Filter rows by chromosome with checkbox list, species-aware ordering (chrX/Y/M after chr22; S. cerevisiae uses Roman numerals), and quick actions (Autosomes, chr1 Only) |
 | **Intersect / Subtract** | Compare with a second file (BED/VCF/GFF3). Two-axis controls: Action (keep or remove matching rows) × Match Type (any overlap or exact chrom+start+end). Binary search O(N log M) |
-| **LiftOver** | Convert whole files between assemblies (species with 2+ assemblies). Rows with no equivalent are removed and counted; a file with a failed request is not exported |
+| **LiftOver** | Convert whole files between assemblies (species with 2+ assemblies). Rows with no clear equivalent (missing or split apart) are removed and counted; a file with a failed request is not exported |
 | **Clean Intergenic** | Remove rows with no gene overlap |
 | **Sort** | Natural chromosome order + start + end |
 | **Remove Duplicates** | Deduplicate identical records (VCF: position + REF/ALT; GFF3: coordinates + type/strand/attributes) |
@@ -192,7 +192,7 @@ npm run lint       # ESLint
 
 ## Privacy
 
-BedForge is a fully client-side application. Genomic data is processed entirely in your browser. The only network requests go to the [Ensembl REST API](https://rest.ensembl.org) (and its [GRCh37 server](https://grch37.rest.ensembl.org) for GRCh37 files) for operations like LiftOver, gene annotation, GC content, and intergenic filtering. No data is stored or transmitted to any other server.
+BedForge is a fully client-side application. Genomic data is processed entirely in your browser. The only network requests go to the [Ensembl REST API](https://rest.ensembl.org) (and its [GRCh37 server](https://grch37.rest.ensembl.org) for GRCh37 files) for operations like LiftOver, gene annotation, GC content, and intergenic filtering. No data is stored or transmitted to any other server. "Open in Ensembl" opens the selected region in a new tab (at UCSC for GRCm38).
 
 ---
 

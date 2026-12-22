@@ -29,7 +29,7 @@ const exported = (): string => exportCurrentBed(useFileStore.getState().rows);
 
 beforeEach(() => {
   vi.stubGlobal("fetch", (url: string) => Promise.resolve(Response.json(
-    url.includes("/map/") ? { mappings: [{ mapped: { seq_region_name: "1", start: 1011, end: 1020 } }] } : { seq: "GGAA" },
+    url.includes("/map/") ? { mappings: [{ original: { start: 11, end: 20 }, mapped: { seq_region_name: "1", start: 1011, end: 1020, strand: 1 } }] } : { seq: "GGAA" },
   )));
 });
 afterEach(() => { vi.unstubAllGlobals(); });

@@ -15,7 +15,10 @@ function fakeMap(url: string): Response {
   if (chrom === "9") return Response.json({ mappings: [] });
   if (chrom === "8") return new Response("unavailable", { status: 503 });
   return Response.json({
-    mappings: [{ mapped: { seq_region_name: chrom, start: Number(start) + 1000, end: Number(end) + 1000 } }],
+    mappings: [{
+      original: { start: Number(start), end: Number(end) },
+      mapped: { seq_region_name: chrom, start: Number(start) + 1000, end: Number(end) + 1000, strand: 1 },
+    }],
   });
 }
 

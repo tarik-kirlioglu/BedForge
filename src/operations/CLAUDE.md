@@ -11,6 +11,8 @@ Genomic operation orchestrators. Two categories: API-based (Ensembl) and client-
 | `liftover-rows.ts` | Store-free LiftOver rules shared by editor and batch: convert a row, drop unmappable ones, throw if any request failed | API |
 | `failed-rows.ts` | Find and describe rows whose Ensembl request failed. Shared by editor and batch; throws if every row failed | Shared |
 | `finish-toast.ts` | Final toast for editor API operations: warns about failed rows and selects them | Shared |
+| `liftover-mapping.ts` | `applyLiftOver`: apply mapped segments to a row. Requires 95% match, flips strand / alleles on inversion, converts BED12 thick region and blocks | API |
+| `match-results.ts` | `matchResultsToTable`: match finished results with rows sorted, edited or deleted while requests ran | Shared |
 | `annotate-genes.ts` | Fetch gene names from Ensembl, write to name column. Auto-upgrades BED3 → BED4 | API |
 | `clean-intergenic.ts` | Remove rows with no gene overlap | API |
 | `gc-content.ts` | Calculate GC%, add `gc_content` column | API |
@@ -43,7 +45,7 @@ Genomic operation orchestrators. Two categories: API-based (Ensembl) and client-
 4. Call `runBatchOperation` with concurrency=5
 5. Apply results to `useFileStore` (updateRows / deleteRows / addColumn)
 6. Call `useOperationStore.completeOperation()`
-7. Call `findFailedRows`, then `showFinishedToast`. Never report success without counting failed rows
+7. Call `matchResultsToTable`, then `showFinishedToast`. Never apply results by the `_index` from the start of the run. Never report success without counting failed rows
 
 ## Client-Side Operations (No API)
 

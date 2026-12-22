@@ -13,7 +13,10 @@ function fakeEnsembl(url: string): Response {
   if (chrom === "9") return Response.json({ mappings: [] });
   if (chrom === "8") return new Response("unavailable", { status: 503 });
   return Response.json({
-    mappings: [{ mapped: { seq_region_name: chrom, start: Number(start) + 1000, end: Number(end) + 1000 } }],
+    mappings: [{
+      original: { start: Number(start), end: Number(end) },
+      mapped: { seq_region_name: chrom, start: Number(start) + 1000, end: Number(end) + 1000, strand: 1 },
+    }],
   });
 }
 
@@ -55,7 +58,7 @@ describe("batch LiftOver", () => {
   it("tells the user how many rows were removed", async () => {
     await runPipeline(["chr1\t10\t20\nchr9\t10\t20\nchrUn_x\t10\t20"], ["sort"]);
     expect(file(0).status).toBe("done");
-    expect(file(0).notice).toBe("2 rows removed (no equivalent in GRCh38)");
+    expect(file(0).notice).toBe("2 rows removed (no clear equivalent in GRCh38)");
   });
 
   it("shows no notice when every row was converted", async () => {
