@@ -90,8 +90,8 @@ describe("undo / redo", () => {
   it("exports all original columns after undoing a merge", () => {
     runMergeRegions();
     undo();
-    const { rows, fileFormat } = useFileStore.getState();
-    expect(exportBed(rows, fileFormat as BedFormat)).toBe(BED6);
+    const { rows, fileFormat, columns } = useFileStore.getState();
+    expect(exportBed(rows, fileFormat as BedFormat, columns)).toBe(BED6);
   });
 });
 

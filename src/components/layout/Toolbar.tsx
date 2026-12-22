@@ -59,7 +59,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
     const targetRows = selectedOnly
       ? rows.filter((r) => selectedRowIndices.has(r._index))
       : rows;
-    const content = exportBed(targetRows, fileFormat as BedFormat);
+    const content = exportBed(targetRows, fileFormat as BedFormat, columns);
     const suffix = assembly ? `_${assembly}` : "_modified";
     downloadFile(content, getExportFileName(suffix, "bed"));
     toast.success(`Exported ${targetRows.length} rows as BED`);
