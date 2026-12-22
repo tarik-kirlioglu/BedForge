@@ -22,7 +22,11 @@ export function findFailedRows(
  * Describe failed rows for the user, or return undefined if there are none.
  * @param outcome - What this means for the rows, e.g. "not annotated"
  */
-export function describeFailedRows(count: number, outcome: string): string | undefined {
+export function describeFailedRows(
+  count: number,
+  outcome: string,
+  reason = "Ensembl request failed",
+): string | undefined {
   if (count === 0) return undefined;
-  return `${count} row${count !== 1 ? "s" : ""} ${outcome} (Ensembl request failed)`;
+  return `${count} row${count !== 1 ? "s" : ""} ${outcome} (${reason})`;
 }

@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 
 import { useFileStore } from "../stores/useFileStore";
+import { useSelectionStore } from "../stores/useSelectionStore";
 import type { GenomicRow } from "../types/genomic";
 
 /**
@@ -78,6 +79,7 @@ export function runComplement(chromSizes: Map<string, number>): void {
     columns: ["chrom", "chromStart", "chromEnd"],
     fileFormat: "bed3",
   });
+  useSelectionStore.getState().clearSelection(); // The selected rows no longer exist
 
   toast.success(`Generated ${complementRows.length} complement regions`, {
     description: "All existing rows replaced with gap regions (BED3)",

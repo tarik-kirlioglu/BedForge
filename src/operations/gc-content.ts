@@ -2,8 +2,8 @@ import { toast } from "sonner";
 
 import { useFileStore } from "../stores/useFileStore";
 import { useOperationStore } from "../stores/useOperationStore";
-import { findFailedRows } from "./failed-rows";
 import { showFinishedToast } from "./finish-toast";
+import { matchResultsToTable } from "./match-results";
 import { runBatchOperation } from "./operation-runner";
 import { getSequence } from "../api/sequence";
 import { calculateGCContent } from "../utils/gc-calculator";
@@ -42,7 +42,7 @@ export async function runGCContent(
     const startCol = getStartColumn(format);
     const endCol = getEndColumn(format);
 
-    const results = await runBatchOperation(selectedRows, async (row) => {
+    const fetched = await runBatchOperation(selectedRows, async (row) => {
       const chrom = String(row[chromCol] ?? "");
       const start = Number(row[startCol] ?? 0);
       const end = startCol === endCol
@@ -53,7 +53,7 @@ export async function runGCContent(
       return calculateGCContent(sequence);
     });
 
-    const failedRows = findFailedRows(selectedRows, results);
+    const { results, failedRows, editedCount } = matchResultsToTable(selectedRows, fetched, format);
 
     // Build values map for the new column
     const values = new Map<number, string>();
@@ -68,6 +68,7 @@ export async function runGCContent(
       title: "GC content calculated",
       summary: `${values.size} region${values.size !== 1 ? "s" : ""} processed`,
       failedRows,
+      editedCount,
       failureOutcome: "without GC content",
     });
   } catch (error) {
