@@ -324,7 +324,7 @@ export function BatchDropZone(): React.ReactElement {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".bed,.bed3,.bed4,.bed6,.bed12,.vcf,.gff3,.gff,.txt,.tsv,.gz"
+        accept=".bed,.bed3,.bed4,.bed6,.bed12,.narrowPeak,.broadPeak,.vcf,.gff3,.gff,.txt,.tsv,.gz"
         onChange={handleFileInput}
         multiple
         className="hidden"

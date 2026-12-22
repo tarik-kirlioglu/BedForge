@@ -4,11 +4,10 @@ import { toast } from "sonner";
 import { useFileStore } from "../../stores/useFileStore";
 import { useSelectionStore } from "../../stores/useSelectionStore";
 import { useOperationStore } from "../../stores/useOperationStore";
-import { exportBed } from "../../exporters/bed-exporter";
+import { exportCurrentBed } from "../../exporters/current-file";
 import { exportVcf } from "../../exporters/vcf-exporter";
 import { exportGff3 } from "../../exporters/gff3-exporter";
 import { downloadFile } from "../../exporters/download";
-import type { BedFormat } from "../../types/bed";
 
 interface ToolbarProps {
   showStats: boolean;
@@ -59,7 +58,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
     const targetRows = selectedOnly
       ? rows.filter((r) => selectedRowIndices.has(r._index))
       : rows;
-    const content = exportBed(targetRows, fileFormat as BedFormat, columns);
+    const content = exportCurrentBed(targetRows);
     const suffix = assembly ? `_${assembly}` : "_modified";
     downloadFile(content, getExportFileName(suffix, "bed"));
     toast.success(`Exported ${targetRows.length} rows as BED`);

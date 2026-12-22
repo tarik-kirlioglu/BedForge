@@ -2,6 +2,8 @@ import { produce } from "immer";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
+import { EMPTY_BED_HEADER } from "../types/bed";
+import type { BedHeader } from "../types/bed";
 import type { Assembly, FileFormat, GenomicRow, SpeciesConfig } from "../types/genomic";
 import type { Gff3Directive } from "../types/gff3";
 import type { VcfMetaLine } from "../types/vcf";
@@ -25,6 +27,8 @@ interface FileState {
   fileFormat: FileFormat | null;
   species: SpeciesConfig | null;
   assembly: Assembly | null;
+  /** Assembly picked when the file was opened; differs from `assembly` after LiftOver */
+  originalAssembly: Assembly | null;
   useChrPrefix: boolean;
 
   rows: GenomicRow[];
@@ -32,6 +36,7 @@ interface FileState {
   vcfMeta: VcfMetaLine[];
   vcfSampleNames: string[];
   gff3Directives: Gff3Directive[];
+  bedHeader: BedHeader;
 
   /** Past, current and redoable states; `history[historyIndex]` is always the current one */
   history: HistorySnapshot[];
@@ -45,6 +50,7 @@ interface FileState {
     vcfMeta?: VcfMetaLine[];
     vcfSampleNames?: string[];
     gff3Directives?: Gff3Directive[];
+    bedHeader?: BedHeader;
     useChrPrefix: boolean;
   }) => void;
   setSpeciesAndAssembly: (species: SpeciesConfig, assembly: Assembly) => void;
@@ -84,6 +90,7 @@ export const useFileStore = create<FileState>()(
     fileFormat: null,
     species: null,
     assembly: null,
+    originalAssembly: null,
     useChrPrefix: true,
 
     rows: [],
@@ -91,6 +98,7 @@ export const useFileStore = create<FileState>()(
     vcfMeta: [],
     vcfSampleNames: [],
     gff3Directives: [],
+    bedHeader: EMPTY_BED_HEADER,
 
     history: [],
     historyIndex: -1,
@@ -104,6 +112,8 @@ export const useFileStore = create<FileState>()(
         state.vcfMeta = params.vcfMeta ?? [];
         state.vcfSampleNames = params.vcfSampleNames ?? [];
         state.gff3Directives = params.gff3Directives ?? [];
+        state.bedHeader = params.bedHeader ?? EMPTY_BED_HEADER;
+        state.originalAssembly = null;
         state.useChrPrefix = params.useChrPrefix;
         state.history = [{
           rows: params.rows,
@@ -120,6 +130,7 @@ export const useFileStore = create<FileState>()(
       set((state) => {
         state.species = species;
         state.assembly = assembly;
+        state.originalAssembly = assembly;
         // The file is loaded before its assembly is picked, so label that first snapshot now
         for (const snapshot of state.history) {
           snapshot.assembly ??= assembly;
@@ -231,6 +242,8 @@ export const useFileStore = create<FileState>()(
         state.vcfMeta = [];
         state.vcfSampleNames = [];
         state.gff3Directives = [];
+        state.bedHeader = EMPTY_BED_HEADER;
+        state.originalAssembly = null;
         state.history = [];
         state.historyIndex = -1;
       }),

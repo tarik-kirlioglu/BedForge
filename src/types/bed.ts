@@ -52,3 +52,21 @@ export const BED_COLUMNS: Record<BedFormat, string[]> = {
     "blockStarts",
   ],
 };
+
+/** Name for a column beyond the standard ones, by its 1-based position in the file */
+export function extraBedColumn(position: number): string {
+  return `field${position}`;
+}
+
+/** Was this column read from the file (standard or extra), rather than added in BedForge? */
+export function isBedFileColumn(column: string): boolean {
+  return BED_COLUMNS.bed12.includes(column) || /^field\d+$/.test(column);
+}
+
+/** Lines before the first region (`track`, `browser`, `#`) and the layout they describe */
+export interface BedHeader {
+  lines: string[];
+  columnCount: number;
+}
+
+export const EMPTY_BED_HEADER: BedHeader = { lines: [], columnCount: 0 };

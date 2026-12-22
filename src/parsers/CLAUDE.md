@@ -17,7 +17,7 @@ BED, VCF, and GFF3 file parsers. Converts raw text into typed GenomicRow arrays.
 - **BED is 0-based half-open** `[start, end)`. `chromStart` and `chromEnd` are parsed as integers.
 - **VCF is 1-based**. `POS` is parsed as an integer.
 - Strip `\r` from all lines (Windows line ending support).
-- Skip lines starting with `track`, `browser`, or empty lines in BED files.
+- BED `track`, `browser` and `#` lines before the first region are kept in `header` for export; later ones and empty lines are skipped.
 - Preserve VCF `##` meta lines verbatim (store raw text) for re-export.
 - Auto-detect BED sub-format by counting tab-separated columns in the first data line.
 - Handle both tab and space delimiters in BED (spec says tab, but tools vary).
@@ -43,6 +43,8 @@ BED, VCF, and GFF3 file parsers. Converts raw text into typed GenomicRow arrays.
 | BED4 | + name |
 | BED6 | + score, strand |
 | BED12 | + thickStart, thickEnd, itemRgb, blockCount, blockSizes, blockStarts |
+
+BED5 is BED4 plus `score`. Other columns beyond the format (e.g. narrowPeak 7-10) are kept as text in `field7`, `field8`, ... Numeric fields that would not be written back identically (`.`, `5.10`) are kept as text.
 
 ## Testing
 

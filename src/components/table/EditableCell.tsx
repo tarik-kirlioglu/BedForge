@@ -3,17 +3,13 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useFileStore } from "../../stores/useFileStore";
 import { useSelectionStore } from "../../stores/useSelectionStore";
 import { useSearchStore } from "../../stores/useSearchStore";
+import { parseCellValue } from "../../utils/cell-value";
 
 interface EditableCellProps {
   rowIndex: number;
   colKey: string;
   value: string;
 }
-
-const NUMERIC_COLUMNS = new Set([
-  "chromStart", "chromEnd", "POS", "score",
-  "thickStart", "thickEnd", "blockCount",
-]);
 
 export function EditableCell(props: EditableCellProps): React.ReactElement {
   const { rowIndex, colKey, value } = props;
@@ -36,14 +32,8 @@ export function EditableCell(props: EditableCellProps): React.ReactElement {
 
   const commitEdit = useCallback(() => {
     if (editValue !== value) {
-      if (NUMERIC_COLUMNS.has(colKey)) {
-        const parsed = parseInt(editValue, 10);
-        if (!isNaN(parsed)) {
-          updateCell(rowIndex, colKey, parsed);
-        }
-      } else {
-        updateCell(rowIndex, colKey, editValue);
-      }
+      const parsed = parseCellValue(colKey, editValue);
+      if (parsed !== null) updateCell(rowIndex, colKey, parsed);
     }
     setActiveCell(null);
   }, [editValue, value, rowIndex, colKey, updateCell, setActiveCell]);

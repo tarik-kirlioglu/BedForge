@@ -1,3 +1,4 @@
+import type { BedHeader } from "./bed";
 import type { FileFormat, GenomicRow } from "./genomic";
 import type { VcfMetaLine } from "./vcf";
 import type { Gff3Directive } from "./gff3";
@@ -81,5 +82,6 @@ export interface ParsedFile {
   vcfMeta: VcfMetaLine[];
   vcfSampleNames: string[];
   gff3Directives: Gff3Directive[];
+  bedHeader: BedHeader;
   useChrPrefix: boolean;
 }

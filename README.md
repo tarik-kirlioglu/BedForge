@@ -109,7 +109,7 @@ All client-side and API operations are available in the pipeline.
 
 ## Supported Formats
 
-**Input:** `.bed`, `.bed3`-`.bed12`, `.vcf`, `.gff3`, `.gff`, `.txt`, `.tsv` — plus gzip-compressed versions (`.bed.gz`, `.vcf.gz`, `.gff3.gz`)
+**Input:** `.bed`, `.bed3`-`.bed12`, `.narrowPeak`, `.broadPeak`, `.vcf`, `.gff3`, `.gff`, `.txt`, `.tsv` — plus gzip-compressed versions (`.bed.gz`, `.vcf.gz`, `.gff3.gz`)
 **Output:** BED (preserves original format), VCF (preserves `##` meta lines), or GFF3 (preserves `##` directives) — all round-trip safe
 
 ### Coordinate Systems
