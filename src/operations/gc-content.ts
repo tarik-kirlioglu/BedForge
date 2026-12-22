@@ -2,6 +2,8 @@ import { toast } from "sonner";
 
 import { useFileStore } from "../stores/useFileStore";
 import { useOperationStore } from "../stores/useOperationStore";
+import { findFailedRows } from "./failed-rows";
+import { showFinishedToast } from "./finish-toast";
 import { runBatchOperation } from "./operation-runner";
 import { getSequence } from "../api/sequence";
 import { calculateGCContent } from "../utils/gc-calculator";
@@ -51,19 +53,22 @@ export async function runGCContent(
       return calculateGCContent(sequence);
     });
 
+    const failedRows = findFailedRows(selectedRows, results);
+
     // Build values map for the new column
     const values = new Map<number, string>();
     for (const [index, gcContent] of results) {
       values.set(index, `${(gcContent * 100).toFixed(1)}%`);
     }
 
-    if (values.size > 0) {
-      useFileStore.getState().addColumn("gc_content", values);
-    }
+    useFileStore.getState().addColumn("gc_content", values);
 
-    toast.success("GC content calculated", {
-      id: toastId,
-      description: `${values.size} regions processed`,
+    showFinishedToast({
+      toastId,
+      title: "GC content calculated",
+      summary: `${values.size} region${values.size !== 1 ? "s" : ""} processed`,
+      failedRows,
+      failureOutcome: "without GC content",
     });
   } catch (error) {
     toast.error("GC content calculation failed", {

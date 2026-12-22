@@ -8,6 +8,7 @@ import {
   getEndColumn,
 } from "../utils/format-helpers";
 
+import { findFailedRows } from "./failed-rows";
 import { collectLiftedRows, liftOverRow } from "./liftover-rows";
 import type { LiftOverOptions } from "./liftover-rows";
 import type { Assembly, FileFormat, GenomicRow } from "../types/genomic";
@@ -23,6 +24,7 @@ interface IndexedItem {
 /**
  * Process items in concurrent chunks without any store dependency.
  * Progress and cancellation are driven by caller-provided callbacks.
+ * Items whose request failed have no entry in the result. Throws if cancelled.
  */
 async function runPureBatch<I extends IndexedItem, T>(
   items: readonly I[],
@@ -52,6 +54,7 @@ async function runPureBatch<I extends IndexedItem, T>(
     onProgress(Math.min(i + concurrency, items.length), items.length);
   }
 
+  if (isCancelled()) throw new Error("Cancelled");
   return results;
 }
 
@@ -90,7 +93,7 @@ export async function batchAnnotateGenes(
   speciesName: string,
   onProgress: (completed: number, total: number) => void,
   isCancelled: () => boolean,
-): Promise<{ rows: GenomicRow[]; columns: string[]; format: FileFormat }> {
+): Promise<{ rows: GenomicRow[]; columns: string[]; format: FileFormat; failedCount: number }> {
   const chromCol = getChromColumn(format);
   const startCol = getStartColumn(format);
   const endCol = getEndColumn(format);
@@ -123,6 +126,8 @@ export async function batchAnnotateGenes(
     isCancelled,
   );
 
+  const failedCount = findFailedRows(rows, results).size;
+
   // Build new rows with gene names applied
   const hasNameColumn = columns.includes("name");
   const newColumns = hasNameColumn ? [...columns] : [...columns, "name"];
@@ -138,7 +143,7 @@ export async function batchAnnotateGenes(
     return { ...row, name: geneName };
   });
 
-  return { rows: newRows, columns: newColumns, format: newFormat };
+  return { rows: newRows, columns: newColumns, format: newFormat, failedCount };
 }
 
 // ---------------------------------------------------------------------------
@@ -158,7 +163,7 @@ export async function batchGCContent(
   speciesName: string,
   onProgress: (completed: number, total: number) => void,
   isCancelled: () => boolean,
-): Promise<{ rows: GenomicRow[]; columns: string[] }> {
+): Promise<{ rows: GenomicRow[]; columns: string[]; failedCount: number }> {
   const chromCol = getChromColumn(format);
   const startCol = getStartColumn(format);
   const endCol = getEndColumn(format);
@@ -184,6 +189,8 @@ export async function batchGCContent(
     isCancelled,
   );
 
+  const failedCount = findFailedRows(rows, results).size;
+
   // Build new rows with gc_content column
   const newColumns = columns.includes("gc_content")
     ? [...columns]
@@ -195,7 +202,7 @@ export async function batchGCContent(
     return { ...row, gc_content: `${(gcValue * 100).toFixed(1)}%` };
   });
 
-  return { rows: newRows, columns: newColumns };
+  return { rows: newRows, columns: newColumns, failedCount };
 }
 
 // ---------------------------------------------------------------------------
@@ -220,7 +227,6 @@ export async function batchLiftOver(
     onProgress,
     isCancelled,
   );
-  if (isCancelled()) throw new Error("Cancelled");
   return collectLiftedRows(rows, results, options.targetAssembly);
 }
 
@@ -230,7 +236,7 @@ export async function batchLiftOver(
 
 /**
  * Remove intergenic rows — keep only rows that overlap at least one gene.
- * Returns filtered rows array (intergenic rows removed).
+ * Rows whose request failed are kept and counted in `failedCount`.
  * Pure function — no store or toast interaction.
  */
 export async function batchCleanIntergenic(
@@ -240,7 +246,7 @@ export async function batchCleanIntergenic(
   speciesName: string,
   onProgress: (completed: number, total: number) => void,
   isCancelled: () => boolean,
-): Promise<GenomicRow[]> {
+): Promise<{ rows: GenomicRow[]; failedCount: number }> {
   const chromCol = getChromColumn(format);
   const startCol = getStartColumn(format);
   const endCol = getEndColumn(format);
@@ -266,9 +272,8 @@ export async function batchCleanIntergenic(
     isCancelled,
   );
 
-  return rows.filter((row) => {
-    const isGenic = results.get(row._index);
-    // Keep rows that are genic or that weren't processed (e.g. cancelled)
-    return isGenic !== false;
-  });
+  return {
+    failedCount: findFailedRows(rows, results).size,
+    rows: rows.filter((row) => results.get(row._index) !== false),
+  };
 }

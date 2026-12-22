@@ -2,6 +2,8 @@ import { toast } from "sonner";
 
 import { useFileStore } from "../stores/useFileStore";
 import { useOperationStore } from "../stores/useOperationStore";
+import { findFailedRows } from "./failed-rows";
+import { showFinishedToast } from "./finish-toast";
 import { runBatchOperation } from "./operation-runner";
 import { getGeneOverlaps } from "../api/overlap";
 import { getChromColumn, getStartColumn, getEndColumn } from "../utils/format-helpers";
@@ -49,6 +51,8 @@ export async function runCleanIntergenic(
       return genes.length > 0; // true = genic, false = intergenic
     });
 
+    const failedRows = findFailedRows(targetRows, results);
+
     // Collect intergenic row indices for deletion
     const intergenicIndices = new Set<number>();
     for (const [index, isGenic] of results) {
@@ -61,10 +65,13 @@ export async function runCleanIntergenic(
       useFileStore.getState().deleteRows(intergenicIndices);
     }
 
-    const genicCount = targetRows.length - intergenicIndices.size;
-    toast.success("Intergenic cleanup complete", {
-      id: toastId,
-      description: `Kept ${genicCount} genic regions, removed ${intergenicIndices.size} intergenic`,
+    const genicCount = results.size - intergenicIndices.size;
+    showFinishedToast({
+      toastId,
+      title: "Intergenic cleanup complete",
+      summary: `Kept ${genicCount} genic region${genicCount !== 1 ? "s" : ""}, removed ${intergenicIndices.size} intergenic`,
+      failedRows,
+      failureOutcome: "kept unchecked",
     });
   } catch (error) {
     toast.error("Intergenic cleanup failed", {
