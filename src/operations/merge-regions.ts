@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 
 import { useFileStore } from "../stores/useFileStore";
+import { useSelectionStore } from "../stores/useSelectionStore";
 import type { GenomicRow } from "../types/genomic";
 
 /**
@@ -90,6 +91,7 @@ export function runMergeRegions(): void {
     columns: ["chrom", "chromStart", "chromEnd"],
     fileFormat: "bed3",
   });
+  useSelectionStore.getState().clearSelection(); // The selected rows no longer exist
 
   toast.success("Regions merged", {
     description: `${rows.length} regions → ${merged.length} (${removedCount} merged)`,

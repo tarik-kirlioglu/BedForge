@@ -26,7 +26,7 @@ import { InfoColumnFilterDialog } from "../operations/InfoColumnFilterDialog";
 import { TypeFilterDialog } from "../operations/TypeFilterDialog";
 import { ChromFilterDialog } from "../operations/ChromFilterDialog";
 import { AttributeParserDialog } from "../operations/AttributeParserDialog";
-import { openInEnsembl } from "../../operations/ensembl-link";
+import { openInBrowser } from "../../operations/ensembl-link";
 import { isBedFamily } from "../../utils/format-helpers";
 
 export function GenomicContextMenu(): React.ReactElement | null {
@@ -89,6 +89,7 @@ export function GenomicContextMenu(): React.ReactElement | null {
   const hasAttrColumns = isGff3 && columns.some((c) => c.startsWith("ATTR_"));
   // Compute target assembly for LiftOver (swap to the other assembly of the same species)
   const speciesAssemblies = species?.assemblies ?? [];
+  const assemblyConfig = speciesAssemblies.find((a) => a.name === assembly);
   const otherAssembly = speciesAssemblies.find((a) => a.name !== assembly);
   const targetAssembly = otherAssembly?.name ?? (assembly === "GRCh37" ? "GRCh38" : "GRCh37");
   const hasLiftOver = speciesAssemblies.length >= 2;
@@ -224,7 +225,7 @@ export function GenomicContextMenu(): React.ReactElement | null {
 
   function handleEnsemblLink(): void {
     close();
-    openInEnsembl(selectedRows, fileFormat!, species);
+    openInBrowser(selectedRows, fileFormat!, species, assembly);
   }
 
   function handleAddRow(): void {
@@ -539,7 +540,7 @@ export function GenomicContextMenu(): React.ReactElement | null {
             onClick={handleAddRow}
           />
           <MenuItem
-            label="Open in Ensembl"
+            label={assemblyConfig?.ucscDb ? "Open in UCSC" : "Open in Ensembl"}
             sublabel={selectedRows.length > 0 ? `${selectedRows.length} region${selectedRows.length !== 1 ? "s" : ""}` : "Select rows first"}
             icon={<IconEnsembl />}
             onClick={handleEnsemblLink}

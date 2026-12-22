@@ -15,7 +15,8 @@ export interface SpeciesConfig {
   browserBase: string;
   /** Species name in Ensembl browser URL (e.g. Homo_sapiens, Mus_musculus) */
   browserSpecies: string;
-  assemblies: Array<{ name: string; label: string }>;
+  /** Older assemblies need `browserBase` (own Ensembl site) or `ucscDb` (no Ensembl site left) */
+  assemblies: Array<{ name: string; label: string; browserBase?: string; ucscDb?: string }>;
 }
 
 /** Supported model organisms */
@@ -28,7 +29,7 @@ export const SPECIES_LIST: SpeciesConfig[] = [
     browserSpecies: "Homo_sapiens",
     assemblies: [
       { name: "GRCh38", label: "GRCh38 (hg38)" },
-      { name: "GRCh37", label: "GRCh37 (hg19)" },
+      { name: "GRCh37", label: "GRCh37 (hg19)", browserBase: "https://grch37.ensembl.org" },
     ],
   },
   {
@@ -39,7 +40,7 @@ export const SPECIES_LIST: SpeciesConfig[] = [
     browserSpecies: "Mus_musculus",
     assemblies: [
       { name: "GRCm39", label: "GRCm39 (mm39)" },
-      { name: "GRCm38", label: "GRCm38 (mm10)" },
+      { name: "GRCm38", label: "GRCm38 (mm10)", ucscDb: "mm10" },
     ],
   },
   {

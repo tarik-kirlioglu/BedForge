@@ -2,8 +2,8 @@ import { toast } from "sonner";
 
 import { useFileStore } from "../stores/useFileStore";
 import { useOperationStore } from "../stores/useOperationStore";
-import { findFailedRows } from "./failed-rows";
 import { showFinishedToast } from "./finish-toast";
+import { matchResultsToTable } from "./match-results";
 import { runBatchOperation } from "./operation-runner";
 import { getGeneOverlaps } from "../api/overlap";
 import { getChromColumn, getStartColumn, getEndColumn } from "../utils/format-helpers";
@@ -40,7 +40,7 @@ export async function runCleanIntergenic(
     const startCol = getStartColumn(format);
     const endCol = getEndColumn(format);
 
-    const results = await runBatchOperation(targetRows, async (row) => {
+    const fetched = await runBatchOperation(targetRows, async (row) => {
       const chrom = String(row[chromCol] ?? "");
       const start = Number(row[startCol] ?? 0);
       const end = startCol === endCol
@@ -51,7 +51,7 @@ export async function runCleanIntergenic(
       return genes.length > 0; // true = genic, false = intergenic
     });
 
-    const failedRows = findFailedRows(targetRows, results);
+    const { results, failedRows, editedCount } = matchResultsToTable(targetRows, fetched, format);
 
     // Collect intergenic row indices for deletion
     const intergenicIndices = new Set<number>();
@@ -71,6 +71,7 @@ export async function runCleanIntergenic(
       title: "Intergenic cleanup complete",
       summary: `Kept ${genicCount} genic region${genicCount !== 1 ? "s" : ""}, removed ${intergenicIndices.size} intergenic`,
       failedRows,
+      editedCount,
       failureOutcome: "kept unchecked",
     });
   } catch (error) {

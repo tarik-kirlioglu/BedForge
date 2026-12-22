@@ -219,7 +219,7 @@ async function runOperation(
       );
       const removed = rows.length - result.length;
       const notice = removed > 0
-        ? `${removed} row${removed !== 1 ? "s" : ""} removed (no equivalent in ${targetAssembly})`
+        ? `${removed} row${removed !== 1 ? "s" : ""} removed (no clear equivalent in ${targetAssembly})`
         : undefined;
       return { rows: result, columns, format, notice };
     }

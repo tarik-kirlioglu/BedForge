@@ -19,7 +19,10 @@ function fakeEnsembl(input: string): Response {
 
   if (url.pathname.startsWith("/map/")) {
     return Response.json({
-      mappings: [{ mapped: { seq_region_name: "17", start: 7674181, end: 7674290 } }],
+      mappings: [{
+        original: { start: 7577499, end: 7577608 },
+        mapped: { seq_region_name: "17", start: 7674181, end: 7674290, strand: 1 },
+      }],
     });
   }
   if (url.pathname.startsWith("/sequence/")) {

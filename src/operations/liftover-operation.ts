@@ -56,7 +56,7 @@ export async function runLiftOver(
     const removedCount = rows.length - lifted.length;
     toast.success("LiftOver complete", {
       id: toastId,
-      description: `${lifted.length} converted${removedCount > 0 ? `, ${removedCount} removed (no equivalent in ${targetAssembly})` : ""}`,
+      description: `${lifted.length} converted${removedCount > 0 ? `, ${removedCount} removed (no clear equivalent in ${targetAssembly})` : ""}`,
     });
   } catch (error) {
     toast.error("LiftOver failed", {

@@ -40,13 +40,8 @@ export function runSort(format: FileFormat, speciesId?: string): void {
   const useRoman = speciesId === "s_cerevisiae";
   const sorted = [...store.rows].sort((a, b) => compareRows(a, b, format, useRoman));
 
-  // Re-index after sort
-  const reindexed = sorted.map((row, i) => ({
-    ...row,
-    _index: i,
-  }));
-
-  store.applyChange({ rows: reindexed });
+  // Rows keep their _index: the selection and running operations refer to rows by it
+  store.applyChange({ rows: sorted });
 
   toast.success("Rows sorted", {
     description: "Natural chromosome order (chr1...chr22, X, Y, M)",

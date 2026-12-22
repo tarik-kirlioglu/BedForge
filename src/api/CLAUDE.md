@@ -8,7 +8,7 @@ Ensembl REST API client layer with rate limiting, retry logic, and typed endpoin
 |------|---------|
 | `throttle.ts` | Token-bucket rate limiter: 14 req/s singleton with queue-based waiting |
 | `ensembl-client.ts` | `ensemblFetch<T>(path, assembly?)`: base HTTP client with throttle, retry on 429 and transient failures, `EnsemblApiError` class |
-| `liftover.ts` | `liftOverRegion(chrom, start, end, source, target, format, speciesName)` → mapped coordinates or null |
+| `liftover.ts` | `liftOverRegion(chrom, start, end, source, target, format, speciesName)` → all mapped segments (split and inverted regions have several or `strand -1`) |
 | `overlap.ts` | `getGeneOverlaps(chrom, start, end, assembly, format, speciesName)` → gene features array |
 | `sequence.ts` | `getSequence(chrom, start, end, assembly, format, speciesName)` → DNA sequence string |
 

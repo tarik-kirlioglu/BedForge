@@ -20,16 +20,21 @@ interface LiftOverResponse {
   mappings: LiftOverMapping[];
 }
 
-export interface LiftOverResult {
-  chrom: string;
+/** A piece of the requested region and where it lies in the target. 1-based, inclusive. */
+export interface LiftOverSegment {
   start: number;
   end: number;
+  mappedChrom: string;
+  mappedStart: number;
+  mappedEnd: number;
+  mappedStrand: 1 | -1;
 }
 
 /**
  * LiftOver a single region via Ensembl REST API.
  * Accepts BED-style 0-based half-open coords for BED, 1-based for VCF.
- * Returns Ensembl 1-based coords (caller converts back).
+ * Returns every piece the region maps to, in Ensembl 1-based coords. Regions that
+ * are split, partly missing or inverted in the target need all of them.
  */
 export async function liftOverRegion(
   chrom: string,
@@ -39,7 +44,7 @@ export async function liftOverRegion(
   targetAssembly: Assembly,
   format: FileFormat,
   speciesName = "human",
-): Promise<LiftOverResult | null> {
+): Promise<LiftOverSegment[]> {
   const ensemblChrom = toEnsemblChrom(chrom);
 
   // Convert to Ensembl 1-based inclusive
@@ -50,12 +55,12 @@ export async function liftOverRegion(
 
   const data = await ensemblFetch<LiftOverResponse>(path);
 
-  if (data.mappings.length === 0) return null;
-
-  const mapped = data.mappings[0]!.mapped;
-  return {
-    chrom: mapped.seq_region_name,
-    start: mapped.start,
-    end: mapped.end,
-  };
+  return data.mappings.map(({ original, mapped }) => ({
+    start: original.start,
+    end: original.end,
+    mappedChrom: mapped.seq_region_name,
+    mappedStart: mapped.start,
+    mappedEnd: mapped.end,
+    mappedStrand: mapped.strand === -1 ? -1 : 1,
+  }));
 }
