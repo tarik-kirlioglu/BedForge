@@ -85,18 +85,10 @@ export function runMergeRegions(): void {
 
   const removedCount = rows.length - merged.length;
 
-  // Replace all rows
-  useFileStore.setState((state) => {
-    const history = [...state.history.slice(0, state.historyIndex + 1)];
-    history.push({ rows: state.rows.map((r) => ({ ...r })), assembly: state.assembly });
-    if (history.length > 20) history.shift();
-    return {
-      rows: merged,
-      columns: ["chrom", "chromStart", "chromEnd"],
-      fileFormat: "bed3",
-      history,
-      historyIndex: history.length - 1,
-    };
+  store.applyChange({
+    rows: merged,
+    columns: ["chrom", "chromStart", "chromEnd"],
+    fileFormat: "bed3",
   });
 
   toast.success("Regions merged", {

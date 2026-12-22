@@ -23,6 +23,7 @@ Genomic operation orchestrators. Two categories: API-based (Ensembl) and client-
 | `type-filter.ts` | GFF3-specific: scan `type` column for unique feature types, filter by type | Client |
 | `chrom-filter.ts` | Filter rows by chromosome. Shared across BED/VCF/GFF3. Format-aware via `getChromColumn()` | Client |
 | `gff3-attribute-parser.ts` | GFF3-specific: scan `attributes` column, extract key=value pairs to `ATTR_*` columns | Client |
+| `add-extracted-columns.ts` | Shared by the INFO and attribute parsers: add prefixed columns as one undo step | Shared |
 | `find-replace.ts` | Find & replace across rows with scope, case-sensitivity, numeric validation | Client |
 | `validate-coordinates.ts` | Validate BED coordinates (swapped, negative, zero-length, invalid chrom, duplicates) | Client |
 | `intersect.ts` | Intersect/Subtract/Exact Match with another file (BED/VCF/GFF3). Format-aware, coordinate-normalized | Client |
@@ -45,7 +46,7 @@ Genomic operation orchestrators. Two categories: API-based (Ensembl) and client-
 
 Sort, Remove Duplicates, Merge, Extend/Slop, VCF filters, and new features run entirely in the browser:
 - No `useOperationStore` progress tracking — they complete instantly.
-- Push to undo history before modifying, so Ctrl+Z works.
+- Change the store through exactly one action (usually `applyChange`), so one Ctrl+Z undoes the whole operation.
 - Merge reduces to BED3 format (name/score/strand cannot be meaningfully merged).
 - Extend/Slop is strand-aware: minus strand reverses upstream/downstream.
 - Sort uses shared `chromRank()` from `utils/chromosome.ts`: species-aware ordering. Standard: chr1–22 then X=23, Y=24, M=25. S. cerevisiae: Roman numeral ordering (X=10). `runSort(format, speciesId?)` and `sortRows(rows, format, speciesId?)` accept optional species ID.
@@ -56,7 +57,7 @@ Sort, Remove Duplicates, Merge, Extend/Slop, VCF filters, and new features run e
 - INFO Parser: scans `;`-separated key=value pairs, creates `INFO_*` columns. Flags → 1/0.
 - INFO Column Filter: profiles `INFO_*` and `ATTR_*` columns (auto-detect numeric ≥80% threshold vs categorical). Numeric: operator + threshold. Categorical: value set. Missing (`.`) kept/removed via toggle. Uses `deleteRows`.
 - Type Filter (GFF3): scans `type` column for unique feature types with counts. Quick actions: Gene Only, Exon Only, CDS Only. Uses `deleteRows`.
-- Attribute Parser (GFF3): scans `attributes` column for semicolon-separated key=value pairs. Extracts selected keys to `ATTR_*` columns with URL-decoding. Uses `addColumn`.
+- Attribute Parser (GFF3): scans `attributes` column for semicolon-separated key=value pairs. Extracts selected keys to `ATTR_*` columns with URL-decoding. Uses `addExtractedColumns`.
 - Chromosome Filter: scans chrom column for unique values with counts, sorted by `CHROM_ORDER`. Quick actions: Autosomes (chr1–22), chr1 Only. Format-aware via `getChromColumn()`. Uses `deleteRows`. Shared across BED/VCF/GFF3.
 - Find & Replace: supports scope (all/selected/column), case-sensitive, numeric validation.
 - Validate: checks swapped, negative, zero-length, invalid-chrom, duplicate. Auto-fix available.

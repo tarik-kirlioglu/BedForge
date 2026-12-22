@@ -73,20 +73,10 @@ export function runComplement(chromSizes: Map<string, number>): void {
     return;
   }
 
-  // Replace all rows with complement — push history first
-  useFileStore.setState((state) => {
-    const snapshot = state.rows.map((r) => ({ ...r }));
-    const history = [...state.history.slice(0, state.historyIndex + 1)];
-    history.push({ rows: snapshot, assembly: state.assembly });
-    if (history.length > 20) history.shift();
-
-    return {
-      rows: complementRows,
-      columns: ["chrom", "chromStart", "chromEnd"],
-      fileFormat: "bed3",
-      history,
-      historyIndex: history.length - 1,
-    };
+  store.applyChange({
+    rows: complementRows,
+    columns: ["chrom", "chromStart", "chromEnd"],
+    fileFormat: "bed3",
   });
 
   toast.success(`Generated ${complementRows.length} complement regions`, {

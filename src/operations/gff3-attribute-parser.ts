@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 
 import { useFileStore } from "../stores/useFileStore";
+import { addExtractedColumns } from "./add-extracted-columns";
 import type { GenomicRow } from "../types/genomic";
 
 export interface AttributeFieldSummary {
@@ -91,7 +92,6 @@ export function runExtractAttributes(keys: string[]): void {
     }
   }
 
-  // Add columns to store
   for (const key of keys) {
     const values = columnMaps.get(key)!;
     // Fill missing values with "."
@@ -100,8 +100,8 @@ export function runExtractAttributes(keys: string[]): void {
         values.set(row._index, ".");
       }
     }
-    store.addColumn(`ATTR_${key}`, values);
   }
+  addExtractedColumns("ATTR_", columnMaps);
 
   toast.success("Attributes extracted", {
     description: `Added ${keys.length} column${keys.length !== 1 ? "s" : ""}: ${keys.map((k) => `ATTR_${k}`).join(", ")}`,

@@ -108,7 +108,7 @@ export async function runLiftOver(
       throw new Error(`No region has an equivalent in ${targetAssembly}. No rows were changed.`);
     }
 
-    useFileStore.getState().replaceRowsInAssembly(lifted, targetAssembly);
+    useFileStore.getState().applyChange({ rows: lifted, assembly: targetAssembly });
 
     const removedCount = rows.length - lifted.length;
     toast.success("LiftOver complete", {

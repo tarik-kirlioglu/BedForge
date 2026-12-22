@@ -1,3 +1,4 @@
+import { produce } from "immer";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
@@ -5,11 +6,17 @@ import type { Assembly, FileFormat, GenomicRow, SpeciesConfig } from "../types/g
 import type { Gff3Directive } from "../types/gff3";
 import type { VcfMetaLine } from "../types/vcf";
 
-const MAX_HISTORY = 20;
+/** Number of changes that can be undone */
+const MAX_UNDO_STEPS = 20;
 
-/** One undo step. Coordinates only make sense together with their assembly. */
-export interface HistorySnapshot {
+/**
+ * Everything a change can affect. Restored together, because rows are only
+ * meaningful (and exportable) with their columns, format and assembly.
+ */
+interface HistorySnapshot {
   rows: GenomicRow[];
+  columns: string[];
+  fileFormat: FileFormat | null;
   assembly: Assembly | null;
 }
 
@@ -26,6 +33,7 @@ interface FileState {
   vcfSampleNames: string[];
   gff3Directives: Gff3Directive[];
 
+  /** Past, current and redoable states; `history[historyIndex]` is always the current one */
   history: HistorySnapshot[];
   historyIndex: number;
 
@@ -43,8 +51,8 @@ interface FileState {
   updateCell: (rowIndex: number, colKey: string, value: string | number) => void;
   deleteRows: (indices: Set<number>) => void;
   updateRows: (updates: Array<{ index: number; row: Partial<GenomicRow> }>) => void;
-  /** Replace all rows with their equivalents in another assembly, as one undo step */
-  replaceRowsInAssembly: (rows: GenomicRow[], assembly: Assembly) => void;
+  /** Apply a change made outside the store (e.g. by an operation) as one undo step */
+  applyChange: (change: Partial<HistorySnapshot>) => void;
   addColumn: (name: string, values: Map<number, string>) => void;
   addRow: (afterIndex?: number) => void;
   undo: () => void;
@@ -52,18 +60,26 @@ interface FileState {
   reset: () => void;
 }
 
-function pushHistory(state: FileState): void {
-  const snapshot = state.rows.map((r) => ({ ...r }));
-  state.history = state.history.slice(0, state.historyIndex + 1);
-  state.history.push({ rows: snapshot, assembly: state.assembly });
-  if (state.history.length > MAX_HISTORY) {
-    state.history.shift();
-  }
-  state.historyIndex = state.history.length - 1;
+function takeSnapshot(state: HistorySnapshot): HistorySnapshot {
+  // No copying needed: Immer never mutates existing rows, it replaces changed ones
+  const { rows, columns, fileFormat, assembly } = state;
+  return { rows, columns, fileFormat, assembly };
+}
+
+/** Run a change and record its outcome as one undo step. No-op changes are not recorded. */
+function recordChange(state: FileState, change: (draft: FileState) => void): FileState {
+  const next = produce(state, change);
+  if (next === state) return state;
+
+  const history = [
+    ...state.history.slice(0, state.historyIndex + 1),
+    takeSnapshot(next),
+  ].slice(-(MAX_UNDO_STEPS + 1)); // +1 for the current state
+  return { ...next, history, historyIndex: history.length - 1 };
 }
 
 export const useFileStore = create<FileState>()(
-  immer((set) => ({
+  immer((set, get) => ({
     fileName: null,
     fileFormat: null,
     species: null,
@@ -89,7 +105,12 @@ export const useFileStore = create<FileState>()(
         state.vcfSampleNames = params.vcfSampleNames ?? [];
         state.gff3Directives = params.gff3Directives ?? [];
         state.useChrPrefix = params.useChrPrefix;
-        state.history = [{ rows: params.rows.map((r) => ({ ...r })), assembly: null }];
+        state.history = [{
+          rows: params.rows,
+          columns: params.columns,
+          fileFormat: params.fileFormat,
+          assembly: null,
+        }];
         state.historyIndex = 0;
         state.species = null;
         state.assembly = null;
@@ -106,40 +127,34 @@ export const useFileStore = create<FileState>()(
       }),
 
     updateCell: (rowIndex, colKey, value) =>
-      set((state) => {
+      set(recordChange(get(), (state) => {
         const row = state.rows.find((r) => r._index === rowIndex);
         if (!row) return;
-        pushHistory(state);
         row[colKey] = value;
-      }),
+      })),
 
     deleteRows: (indices) =>
-      set((state) => {
-        pushHistory(state);
+      set(recordChange(get(), (state) => {
         state.rows = state.rows.filter((r) => !indices.has(r._index));
-      }),
+      })),
 
     updateRows: (updates) =>
-      set((state) => {
-        pushHistory(state);
+      set(recordChange(get(), (state) => {
         for (const { index, row } of updates) {
           const target = state.rows.find((r) => r._index === index);
           if (target) {
             Object.assign(target, row);
           }
         }
-      }),
+      })),
 
-    replaceRowsInAssembly: (rows, assembly) =>
-      set((state) => {
-        pushHistory(state);
-        state.rows = rows;
-        state.assembly = assembly;
-      }),
+    applyChange: (change) =>
+      set(recordChange(get(), (state) => {
+        Object.assign(state, change);
+      })),
 
     addRow: (afterIndex) =>
-      set((state) => {
-        pushHistory(state);
+      set(recordChange(get(), (state) => {
         const maxIndex = state.rows.reduce((max, r) => Math.max(max, r._index), -1);
         const newIndex = maxIndex + 1;
         const newRow: GenomicRow = {
@@ -174,11 +189,10 @@ export const useFileStore = create<FileState>()(
         } else {
           state.rows.push(newRow);
         }
-      }),
+      })),
 
     addColumn: (name, values) =>
-      set((state) => {
-        pushHistory(state);
+      set(recordChange(get(), (state) => {
         if (!state.columns.includes(name)) {
           state.columns.push(name);
         }
@@ -188,28 +202,22 @@ export const useFileStore = create<FileState>()(
             row[name] = val;
           }
         }
-      }),
+      })),
 
     undo: () =>
       set((state) => {
-        if (state.historyIndex <= 0) return;
+        const snapshot = state.history[state.historyIndex - 1];
+        if (!snapshot) return;
         state.historyIndex--;
-        const snapshot = state.history[state.historyIndex];
-        if (snapshot) {
-          state.rows = snapshot.rows.map((r) => ({ ...r }));
-          state.assembly = snapshot.assembly;
-        }
+        Object.assign(state, takeSnapshot(snapshot));
       }),
 
     redo: () =>
       set((state) => {
-        if (state.historyIndex >= state.history.length - 1) return;
+        const snapshot = state.history[state.historyIndex + 1];
+        if (!snapshot) return;
         state.historyIndex++;
-        const snapshot = state.history[state.historyIndex];
-        if (snapshot) {
-          state.rows = snapshot.rows.map((r) => ({ ...r }));
-          state.assembly = snapshot.assembly;
-        }
+        Object.assign(state, takeSnapshot(snapshot));
       }),
 
     reset: () =>

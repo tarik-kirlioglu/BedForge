@@ -473,7 +473,7 @@ export function GenomicContextMenu(): React.ReactElement | null {
           />
           <MenuItem
             label="Remove Duplicates"
-            sublabel="By coordinates"
+            sublabel={isBed ? "By coordinates" : "Identical records"}
             icon={<IconDedup />}
             onClick={handleRemoveDuplicates}
             disabled={rows.length === 0}

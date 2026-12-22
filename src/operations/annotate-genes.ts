@@ -77,16 +77,14 @@ export async function runAnnotateGenes(
       store.updateRows(updates);
     } else {
       // Add name column (upgrade BED3 → BED4)
-      const values = new Map<number, string>();
-      for (const [index, geneName] of results) {
-        values.set(index, geneName);
-      }
-      store.addColumn("name", values);
-
-      // Update format if it was BED3
-      if (store.fileFormat === "bed3") {
-        useFileStore.setState({ fileFormat: "bed4" });
-      }
+      store.applyChange({
+        columns: [...columns, "name"],
+        rows: store.rows.map((row) => {
+          const name = results.get(row._index);
+          return name === undefined ? row : { ...row, name };
+        }),
+        fileFormat: store.fileFormat === "bed3" ? "bed4" : store.fileFormat,
+      });
     }
 
     const annotated = [...results.values()].filter((v) => v !== ".").length;
