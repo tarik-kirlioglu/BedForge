@@ -7,14 +7,16 @@ Ensembl REST API client layer with rate limiting, retry logic, and typed endpoin
 | File | Purpose |
 |------|---------|
 | `throttle.ts` | Token-bucket rate limiter: 14 req/s singleton with queue-based waiting |
-| `ensembl-client.ts` | `ensemblFetch<T>(path)`: base HTTP client with throttle, retry on 429, `EnsemblApiError` class |
+| `ensembl-client.ts` | `ensemblFetch<T>(path, assembly?)`: base HTTP client with throttle, retry on 429, `EnsemblApiError` class |
 | `liftover.ts` | `liftOverRegion(chrom, start, end, source, target, format, speciesName)` → mapped coordinates or null |
 | `overlap.ts` | `getGeneOverlaps(chrom, start, end, assembly, format, speciesName)` → gene features array |
 | `sequence.ts` | `getSequence(chrom, start, end, assembly, format, speciesName)` → DNA sequence string |
 
 ## API Base
 
-- URL: `https://rest.ensembl.org`
+- URL: `https://rest.ensembl.org` — always answers in the species' current assembly
+- GRCh37: `https://grch37.rest.ensembl.org`. GRCm38: `coord_system_version=GRCm38` parameter
+- Pass `assembly` to `ensemblFetch` for overlap/sequence requests, otherwise results are silently wrong. `/map` names its assemblies in the path and does not need it
 - All requests: `Content-Type: application/json`
 - Rate limit: 14 requests/second (token-bucket in `throttle.ts`)
 

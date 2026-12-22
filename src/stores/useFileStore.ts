@@ -7,6 +7,12 @@ import type { VcfMetaLine } from "../types/vcf";
 
 const MAX_HISTORY = 20;
 
+/** One undo step. Coordinates only make sense together with their assembly. */
+export interface HistorySnapshot {
+  rows: GenomicRow[];
+  assembly: Assembly | null;
+}
+
 interface FileState {
   fileName: string | null;
   fileFormat: FileFormat | null;
@@ -20,7 +26,7 @@ interface FileState {
   vcfSampleNames: string[];
   gff3Directives: Gff3Directive[];
 
-  history: GenomicRow[][];
+  history: HistorySnapshot[];
   historyIndex: number;
 
   loadFile: (params: {
@@ -37,6 +43,8 @@ interface FileState {
   updateCell: (rowIndex: number, colKey: string, value: string | number) => void;
   deleteRows: (indices: Set<number>) => void;
   updateRows: (updates: Array<{ index: number; row: Partial<GenomicRow> }>) => void;
+  /** Replace all rows with their equivalents in another assembly, as one undo step */
+  replaceRowsInAssembly: (rows: GenomicRow[], assembly: Assembly) => void;
   addColumn: (name: string, values: Map<number, string>) => void;
   addRow: (afterIndex?: number) => void;
   undo: () => void;
@@ -47,7 +55,7 @@ interface FileState {
 function pushHistory(state: FileState): void {
   const snapshot = state.rows.map((r) => ({ ...r }));
   state.history = state.history.slice(0, state.historyIndex + 1);
-  state.history.push(snapshot);
+  state.history.push({ rows: snapshot, assembly: state.assembly });
   if (state.history.length > MAX_HISTORY) {
     state.history.shift();
   }
@@ -81,7 +89,7 @@ export const useFileStore = create<FileState>()(
         state.vcfSampleNames = params.vcfSampleNames ?? [];
         state.gff3Directives = params.gff3Directives ?? [];
         state.useChrPrefix = params.useChrPrefix;
-        state.history = [params.rows.map((r) => ({ ...r }))];
+        state.history = [{ rows: params.rows.map((r) => ({ ...r })), assembly: null }];
         state.historyIndex = 0;
         state.species = null;
         state.assembly = null;
@@ -91,6 +99,10 @@ export const useFileStore = create<FileState>()(
       set((state) => {
         state.species = species;
         state.assembly = assembly;
+        // The file is loaded before its assembly is picked, so label that first snapshot now
+        for (const snapshot of state.history) {
+          snapshot.assembly ??= assembly;
+        }
       }),
 
     updateCell: (rowIndex, colKey, value) =>
@@ -116,6 +128,13 @@ export const useFileStore = create<FileState>()(
             Object.assign(target, row);
           }
         }
+      }),
+
+    replaceRowsInAssembly: (rows, assembly) =>
+      set((state) => {
+        pushHistory(state);
+        state.rows = rows;
+        state.assembly = assembly;
       }),
 
     addRow: (afterIndex) =>
@@ -177,7 +196,8 @@ export const useFileStore = create<FileState>()(
         state.historyIndex--;
         const snapshot = state.history[state.historyIndex];
         if (snapshot) {
-          state.rows = snapshot.map((r) => ({ ...r }));
+          state.rows = snapshot.rows.map((r) => ({ ...r }));
+          state.assembly = snapshot.assembly;
         }
       }),
 
@@ -187,7 +207,8 @@ export const useFileStore = create<FileState>()(
         state.historyIndex++;
         const snapshot = state.history[state.historyIndex];
         if (snapshot) {
-          state.rows = snapshot.map((r) => ({ ...r }));
+          state.rows = snapshot.rows.map((r) => ({ ...r }));
+          state.assembly = snapshot.assembly;
         }
       }),
 

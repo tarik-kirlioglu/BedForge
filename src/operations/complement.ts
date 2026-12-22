@@ -77,7 +77,7 @@ export function runComplement(chromSizes: Map<string, number>): void {
   useFileStore.setState((state) => {
     const snapshot = state.rows.map((r) => ({ ...r }));
     const history = [...state.history.slice(0, state.historyIndex + 1)];
-    history.push(snapshot);
+    history.push({ rows: snapshot, assembly: state.assembly });
     if (history.length > 20) history.shift();
 
     return {

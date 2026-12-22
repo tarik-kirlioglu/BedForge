@@ -170,7 +170,7 @@ BedForge supports 7 model organisms via configurable `SpeciesConfig` in `types/g
 
 ## Ensembl REST API
 
-- Base URL: `https://rest.ensembl.org`
+- Base URL: `https://rest.ensembl.org` (current assemblies). GRCh37 uses `https://grch37.rest.ensembl.org`; GRCm38 adds `coord_system_version=GRCm38`. Routed in `ensembl-client.ts` via the `assembly` argument
 - Rate limit: **15 req/s** (we use 14 for safety margin)
 - Content-Type: `application/json`
 - On 429: read `Retry-After` header and wait

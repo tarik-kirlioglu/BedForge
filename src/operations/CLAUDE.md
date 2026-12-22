@@ -7,12 +7,12 @@ Genomic operation orchestrators. Two categories: API-based (Ensembl) and client-
 | File | Purpose | Type |
 |------|---------|------|
 | `operation-runner.ts` | Generic batch processor with concurrency, progress, cancellation | Shared |
-| `liftover-operation.ts` | Convert coordinates between assemblies (e.g. GRCh37 ↔ GRCh38). Species-aware | API |
+| `liftover-operation.ts` | Convert the whole file between assemblies (e.g. GRCh37 ↔ GRCh38), never a selection: a file has one assembly. Unmappable rows are removed; any failed request or cancel changes nothing. Species-aware | API |
 | `annotate-genes.ts` | Fetch gene names from Ensembl, write to name column. Auto-upgrades BED3 → BED4 | API |
 | `clean-intergenic.ts` | Remove rows with no gene overlap | API |
 | `gc-content.ts` | Calculate GC%, add `gc_content` column | API |
 | `sort-rows.ts` | Natural chromosome order (chr1..22, X, Y, M) + start + end | Client |
-| `remove-duplicates.ts` | Remove rows with duplicate chrom:start:end. Keeps first | Client |
+| `remove-duplicates.ts` | Remove duplicate records, keeps first. BED: coordinates; VCF: + REF/ALT; GFF3: + type/strand/attributes | Client |
 | `merge-regions.ts` | Merge overlapping/adjacent BED regions. Like `bedtools merge` | Client |
 | `extend-regions.ts` | Extend/Slop regions N bases upstream/downstream. Strand-aware | Client |
 | `filter-vcf.ts` | VCF-specific: filter by FILTER column values, filter by QUAL threshold, stats helpers | Client |

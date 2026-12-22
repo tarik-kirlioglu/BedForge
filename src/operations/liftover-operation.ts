@@ -3,30 +3,54 @@ import { toast } from "sonner";
 import { useFileStore } from "../stores/useFileStore";
 import { useOperationStore } from "../stores/useOperationStore";
 import { runBatchOperation } from "./operation-runner";
+import { EnsemblApiError } from "../api/ensembl-client";
 import { liftOverRegion } from "../api/liftover";
 import { fromEnsemblChrom } from "../utils/chromosome";
 import { getChromColumn, getStartColumn, getEndColumn, isZeroBased } from "../utils/format-helpers";
+import type { LiftOverResult } from "../api/liftover";
 import type { Assembly, FileFormat, GenomicRow } from "../types/genomic";
 
+/** Return the row moved to its mapped location, in the file's own coordinate system */
+function applyMapping(
+  row: GenomicRow,
+  mapped: LiftOverResult,
+  format: FileFormat,
+  useChrPrefix: boolean,
+): GenomicRow {
+  const startCol = getStartColumn(format);
+  const endCol = getEndColumn(format);
+  const updated: GenomicRow = {
+    ...row,
+    [getChromColumn(format)]: fromEnsemblChrom(mapped.chrom, useChrPrefix),
+    [startCol]: isZeroBased(format) ? mapped.start - 1 : mapped.start,
+  };
+  // VCF has a single position column, so there is no end to write
+  if (endCol !== startCol) updated[endCol] = mapped.end;
+  return updated;
+}
+
 /**
- * Run LiftOver on selected rows.
- * Converts coordinates from source to target assembly.
+ * Convert the whole file from source to target assembly.
+ *
+ * A file has a single assembly, so this is all-or-nothing: rows without an
+ * equivalent in the target are removed, and if any request fails or the user
+ * cancels, nothing changes. Leaving some rows behind would mix two assemblies.
  */
 export async function runLiftOver(
-  selectedRows: GenomicRow[],
   sourceAssembly: Assembly,
   targetAssembly: Assembly,
   useChrPrefix: boolean,
   format: FileFormat,
   speciesName = "human",
 ): Promise<void> {
-  if (selectedRows.length === 0) return;
+  const rows = useFileStore.getState().rows;
+  if (rows.length === 0) return;
 
   const opStore = useOperationStore.getState();
-  opStore.startOperation(`LiftOver to ${targetAssembly}`, selectedRows.length);
+  opStore.startOperation(`LiftOver to ${targetAssembly}`, rows.length);
 
   const toastId = toast.loading(`LiftOver to ${targetAssembly}`, {
-    description: `0 / ${selectedRows.length} regions`,
+    description: `0 / ${rows.length} regions`,
   });
 
   // Watch progress
@@ -38,68 +62,58 @@ export async function runLiftOver(
   });
 
   try {
-    const chromCol = getChromColumn(format);
     const startCol = getStartColumn(format);
     const endCol = getEndColumn(format);
 
-    const results = await runBatchOperation(selectedRows, async (row) => {
-      const chrom = String(row[chromCol] ?? "");
+    const results = await runBatchOperation(rows, async (row) => {
       const start = Number(row[startCol] ?? 0);
       const end = startCol === endCol
         ? start + String(row.REF ?? "").length - 1
         : Number(row[endCol] ?? 0);
 
-      const mapped = await liftOverRegion(
-        chrom,
-        start,
-        end,
-        sourceAssembly,
-        targetAssembly,
-        format,
-        speciesName,
-      );
-      return mapped;
+      try {
+        return await liftOverRegion(
+          String(row[getChromColumn(format)] ?? ""),
+          start,
+          end,
+          sourceAssembly,
+          targetAssembly,
+          format,
+          speciesName,
+        );
+      } catch (error) {
+        // 400 means Ensembl does not know this region, so it has no equivalent
+        if (error instanceof EnsemblApiError && error.status === 400) return null;
+        throw error;
+      }
     });
 
-    // Apply results to store
-    const updates: Array<{ index: number; row: Partial<GenomicRow> }> = [];
-    let mappedCount = 0;
-
-    for (const [index, result] of results) {
-      if (!result) continue;
-      mappedCount++;
-
-      const mappedChrom = fromEnsemblChrom(result.chrom, useChrPrefix);
-
-      const rowUpdate: Partial<GenomicRow> = {
-        [chromCol]: mappedChrom,
-      };
-      if (isZeroBased(format)) {
-        rowUpdate[startCol] = result.start - 1; // Ensembl 1-based → BED 0-based
-        rowUpdate[endCol] = result.end;
-      } else if (startCol === endCol) {
-        // VCF: only POS
-        rowUpdate[startCol] = result.start;
-      } else {
-        // GFF3: both start and end, 1-based
-        rowUpdate[startCol] = result.start;
-        rowUpdate[endCol] = result.end;
-      }
-      updates.push({ index, row: rowUpdate });
+    if (useOperationStore.getState().isCancelled) {
+      throw new Error("Cancelled. No rows were changed.");
+    }
+    const failedCount = rows.length - results.size;
+    if (failedCount > 0) {
+      throw new Error(`${failedCount} request${failedCount !== 1 ? "s" : ""} failed. No rows were changed, please try again.`);
+    }
+    if (useFileStore.getState().rows !== rows) {
+      throw new Error("The table was edited during LiftOver. No rows were converted, please try again.");
     }
 
-    if (updates.length > 0) {
-      useFileStore.getState().updateRows(updates);
-      const currentSpecies = useFileStore.getState().species;
-      if (currentSpecies) {
-        useFileStore.getState().setSpeciesAndAssembly(currentSpecies, targetAssembly);
-      }
+    const lifted: GenomicRow[] = [];
+    for (const row of rows) {
+      const mapped = results.get(row._index);
+      if (mapped) lifted.push(applyMapping(row, mapped, format, useChrPrefix));
+    }
+    if (lifted.length === 0) {
+      throw new Error(`No region has an equivalent in ${targetAssembly}. No rows were changed.`);
     }
 
-    const failCount = selectedRows.length - mappedCount;
+    useFileStore.getState().replaceRowsInAssembly(lifted, targetAssembly);
+
+    const removedCount = rows.length - lifted.length;
     toast.success("LiftOver complete", {
       id: toastId,
-      description: `${mappedCount} mapped${failCount > 0 ? `, ${failCount} failed` : ""}`,
+      description: `${lifted.length} converted${removedCount > 0 ? `, ${removedCount} removed (no equivalent in ${targetAssembly})` : ""}`,
     });
   } catch (error) {
     toast.error("LiftOver failed", {

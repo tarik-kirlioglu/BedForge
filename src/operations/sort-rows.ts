@@ -54,7 +54,7 @@ export function runSort(format: FileFormat, speciesId?: string): void {
   // Direct replacement is cleaner for sort — use the store internals
   useFileStore.setState((state) => {
     const history = [...state.history.slice(0, state.historyIndex + 1)];
-    history.push(state.rows.map((r) => ({ ...r })));
+    history.push({ rows: state.rows.map((r) => ({ ...r })), assembly: state.assembly });
     if (history.length > 20) history.shift();
     return {
       rows: reindexed,

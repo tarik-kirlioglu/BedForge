@@ -23,12 +23,12 @@ Working with BED, VCF, and GFF3 files usually means switching between command-li
 
 | Operation | Description | Source |
 |-----------|-------------|--------|
-| **LiftOver** | Convert coordinates between assemblies (e.g. GRCh37 ↔ GRCh38) | Ensembl API |
+| **LiftOver** | Convert the whole file between assemblies (e.g. GRCh37 ↔ GRCh38). Rows with no equivalent are removed (undoable) | Ensembl API |
 | **Annotate Genes** | Fetch gene names from Ensembl overlap endpoint; auto-upgrades BED3 to BED4 | Ensembl API |
 | **GC Content** | Calculate GC% for each region; adds `gc_content` column | Ensembl API |
 | **Clean Intergenic** | Remove rows with no gene overlap | Ensembl API |
 | **Sort** | Natural chromosome order (1-22, X, Y, M) + start + end. Species-aware: S. cerevisiae uses Roman numeral ordering | Client |
-| **Remove Duplicates** | Deduplicate by chrom:start:end (keeps first) | Client |
+| **Remove Duplicates** | Remove duplicate records, keeping the first. BED: coordinates; VCF: position + REF/ALT; GFF3: coordinates + type/strand/attributes | Client |
 | **Merge Overlapping** | Merge overlapping/adjacent regions (like `bedtools merge`) | Client |
 | **Extend / Slop** | Extend regions upstream/downstream (strand-aware) with presets | Client |
 | **Validate Coordinates** | Detect swapped start/end, negative coords, zero-length, invalid chrom, duplicates. Auto-fix available | Client |
@@ -62,7 +62,7 @@ Working with BED, VCF, and GFF3 files usually means switching between command-li
 | **LiftOver** | Convert coordinates between assemblies (species with 2+ assemblies) |
 | **Clean Intergenic** | Remove rows with no gene overlap |
 | **Sort** | Natural chromosome order + start + end |
-| **Remove Duplicates** | Deduplicate by coordinates |
+| **Remove Duplicates** | Deduplicate identical records (VCF: position + REF/ALT; GFF3: coordinates + type/strand/attributes) |
 | **Find & Replace** | Scope (all/selected/column), case-sensitive, numeric validation |
 | **Add Row / Delete / Copy** | Basic row editing operations |
 | **Open in Ensembl** | Open selected regions in Ensembl Genome Browser |
@@ -192,7 +192,7 @@ npm run lint       # ESLint
 
 ## Privacy
 
-BedForge is a fully client-side application. Genomic data is processed entirely in your browser. The only network requests go to the [Ensembl REST API](https://rest.ensembl.org) for operations like LiftOver, gene annotation, GC content, and intergenic filtering. No data is stored or transmitted to any other server.
+BedForge is a fully client-side application. Genomic data is processed entirely in your browser. The only network requests go to the [Ensembl REST API](https://rest.ensembl.org) (and its [GRCh37 server](https://grch37.rest.ensembl.org) for GRCh37 files) for operations like LiftOver, gene annotation, GC content, and intergenic filtering. No data is stored or transmitted to any other server.
 
 ---
 

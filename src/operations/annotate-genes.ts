@@ -3,16 +3,9 @@ import { toast } from "sonner";
 import { useFileStore } from "../stores/useFileStore";
 import { useOperationStore } from "../stores/useOperationStore";
 import { runBatchOperation } from "./operation-runner";
-import { ensemblFetch } from "../api/ensembl-client";
-import { toEnsemblChrom } from "../utils/chromosome";
-import { getChromColumn, getStartColumn, getEndColumn, toEnsemblStart, toEnsemblEnd } from "../utils/format-helpers";
+import { getGeneOverlaps } from "../api/overlap";
+import { getChromColumn, getStartColumn, getEndColumn } from "../utils/format-helpers";
 import type { Assembly, FileFormat, GenomicRow } from "../types/genomic";
-
-interface GeneFeature {
-  external_name: string;
-  biotype: string;
-  gene_id: string;
-}
 
 /**
  * Annotate BED regions with gene names from Ensembl.
@@ -22,7 +15,7 @@ interface GeneFeature {
  */
 export async function runAnnotateGenes(
   targetRows: GenomicRow[],
-  _assembly: Assembly,
+  assembly: Assembly,
   format: FileFormat,
   speciesName = "human",
 ): Promise<void> {
@@ -54,13 +47,7 @@ export async function runAnnotateGenes(
         ? start + String(row.REF ?? "").length - 1
         : Number(row[endCol] ?? 0);
 
-      const ensemblChrom = toEnsemblChrom(chrom);
-      const ensemblStart = toEnsemblStart(start, format);
-      const ensemblEnd = toEnsemblEnd(end, format);
-
-      const path = `/overlap/region/${speciesName}/${ensemblChrom}:${ensemblStart}-${ensemblEnd}?feature=gene;content-type=application/json`;
-
-      const genes = await ensemblFetch<GeneFeature[]>(path);
+      const genes = await getGeneOverlaps(chrom, start, end, assembly, format, speciesName);
 
       // Prefer protein_coding genes, then take all
       const proteinCoding = genes.filter((g) => g.biotype === "protein_coding");

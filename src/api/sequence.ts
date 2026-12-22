@@ -17,7 +17,7 @@ export async function getSequence(
   chrom: string,
   start: number,
   end: number,
-  _assembly: Assembly,
+  assembly: Assembly,
   format: FileFormat,
   speciesName = "human",
 ): Promise<string> {
@@ -27,6 +27,6 @@ export async function getSequence(
 
   const path = `/sequence/region/${speciesName}/${ensemblChrom}:${ensemblStart}..${ensemblEnd}?content-type=application/json`;
 
-  const data = await ensemblFetch<SequenceResponse>(path);
+  const data = await ensemblFetch<SequenceResponse>(path, assembly);
   return data.seq;
 }
