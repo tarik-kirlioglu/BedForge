@@ -44,6 +44,8 @@ BED, VCF, and GFF3 file parsers. Converts raw text into typed GenomicRow arrays.
 | BED6 | + score, strand |
 | BED12 | + thickStart, thickEnd, itemRgb, blockCount, blockSizes, blockStarts |
 
+BED5 is BED4 plus `score`. Other columns beyond the format (e.g. narrowPeak 7-10) are kept as text in `field7`, `field8`, ... Numeric fields that would not be written back identically (`.`, `5.10`) are kept as text.
+
 ## Testing
 
 Unit tests are mandatory. Cover:

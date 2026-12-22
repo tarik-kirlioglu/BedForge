@@ -2,12 +2,8 @@ import { toast } from "sonner";
 
 import { useFileStore } from "../stores/useFileStore";
 import { useSelectionStore } from "../stores/useSelectionStore";
+import { parseCellValue } from "../utils/cell-value";
 import type { GenomicRow } from "../types/genomic";
-
-const NUMERIC_COLUMNS = new Set([
-  "chromStart", "chromEnd", "POS", "score",
-  "thickStart", "thickEnd", "blockCount",
-]);
 
 export interface FindReplaceOptions {
   search: string;
@@ -105,16 +101,12 @@ export function runFindReplace(options: FindReplaceOptions): void {
           ? val.replaceAll(search, replace)
           : val.replace(new RegExp(escapeRegex(search), "gi"), replace);
 
-        if (NUMERIC_COLUMNS.has(col)) {
-          const parsed = parseInt(newVal, 10);
-          if (isNaN(parsed)) {
-            skipped++;
-            continue;
-          }
-          rowUpdate[col] = parsed;
-        } else {
-          rowUpdate[col] = newVal;
+        const parsed = parseCellValue(col, newVal);
+        if (parsed === null) {
+          skipped++;
+          continue;
         }
+        rowUpdate[col] = parsed;
         hasChange = true;
       }
     }
@@ -164,13 +156,9 @@ export function findAndReplace(
           ? val.replaceAll(search, replace)
           : val.replace(new RegExp(escapeRegex(search), "gi"), replace);
 
-        if (NUMERIC_COLUMNS.has(col)) {
-          const parsed = parseInt(newVal, 10);
-          if (isNaN(parsed)) continue;
-          newRow[col] = parsed;
-        } else {
-          newRow[col] = newVal;
-        }
+        const parsed = parseCellValue(col, newVal);
+        if (parsed === null) continue;
+        newRow[col] = parsed;
         hasChange = true;
       }
     }

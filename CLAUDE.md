@@ -184,7 +184,7 @@ BedForge supports 7 model organisms via configurable `SpeciesConfig` in `types/g
 3. **VCF meta lines**: `##` lines preserved verbatim for round-trip export. GFF3 directives (`##gff-version`, `##sequence-region`, etc.) also preserved.
 4. **API errors**: 400 → skip row. 429 → wait, retry. 502/503/504 or dropped connection → retry, then notify user.
 5. **File size limits**: Soft limit at 50MB (warning toast), hard limit at 500MB (blocked). For `.gz` files, limits apply to decompressed size. Streaming decompression aborts early if hard limit exceeded.
-6. **BED formats**: BED3, BED4, BED6, BED12 — auto-detected by column count.
+6. **BED formats**: BED3, BED4, BED6, BED12 — auto-detected by column count. BED5 scores and extra columns (e.g. narrowPeak) are kept as `score` / `field7`... and exported unchanged.
 7. **Gene annotation**: Ensembl overlap API, protein_coding preferred, auto-upgrades BED3 → BED4.
 8. **File-type-aware context menu**: BED files get Annotate Genes, GC Content, Merge, Extend/Slop, Validate, Complement. VCF files get Filter by FILTER/QUAL/Variant Type/Genotype, Parse INFO, Filter by INFO Column. GFF3 files get Filter by Type, Parse Attributes, Filter by Attribute Column. Shared: Filter by Chromosome, Intersect/Subtract, LiftOver, Clean Intergenic, Sort, Dedup, Add Row, Ensembl Browser Link, Delete, Copy.
 9. **VCF FILTER filtering**: Shows unique FILTER values with counts, "PASS Only" shortcut. Uses `deleteRows` for undo support.
