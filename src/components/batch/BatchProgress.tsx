@@ -110,7 +110,7 @@ export function BatchProgress(): React.ReactElement {
                   {entry.fileName}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 {entry.rowCount !== undefined && (
                   <span className="font-mono text-[10px] text-text-muted">
                     {entry.rowCount.toLocaleString()}
@@ -124,8 +124,13 @@ export function BatchProgress(): React.ReactElement {
                     </span>
                   </>
                 )}
+                {entry.notice && (
+                  <span className="max-w-[260px] truncate text-[10px] text-nt-g" title={entry.notice}>
+                    {entry.notice}
+                  </span>
+                )}
                 {entry.error && (
-                  <span className="max-w-[120px] truncate text-[10px] text-nt-t" title={entry.error}>
+                  <span className="max-w-[260px] truncate text-[10px] text-nt-t" title={entry.error}>
                     {entry.error}
                   </span>
                 )}

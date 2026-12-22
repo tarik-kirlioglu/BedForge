@@ -1,16 +1,15 @@
-import { liftOverRegion } from "../api/liftover";
 import { getSequence } from "../api/sequence";
 import { getGeneOverlaps } from "../api/overlap";
 
 import { calculateGCContent } from "../utils/gc-calculator";
-import { fromEnsemblChrom } from "../utils/chromosome";
 import {
   getChromColumn,
   getStartColumn,
   getEndColumn,
-  isZeroBased,
 } from "../utils/format-helpers";
 
+import { collectLiftedRows, liftOverRow } from "./liftover-rows";
+import type { LiftOverOptions } from "./liftover-rows";
 import type { Assembly, FileFormat, GenomicRow } from "../types/genomic";
 
 // ---------------------------------------------------------------------------
@@ -204,68 +203,25 @@ export async function batchGCContent(
 // ---------------------------------------------------------------------------
 
 /**
- * LiftOver rows from one assembly to another via Ensembl mapping API.
- * Returns new rows with updated coordinates.
- * Rows that fail mapping are kept unchanged (unlike interactive mode which skips).
+ * Convert all rows to another assembly via the Ensembl mapping API.
+ * Rows with no equivalent are left out. Throws if any request fails or the run is
+ * cancelled, so a file never ends up with coordinates from two assemblies.
  * Pure function — no store or toast interaction.
  */
 export async function batchLiftOver(
   rows: GenomicRow[],
-  format: FileFormat,
-  sourceAssembly: Assembly,
-  targetAssembly: Assembly,
-  useChrPrefix: boolean,
-  speciesName: string,
+  options: LiftOverOptions,
   onProgress: (completed: number, total: number) => void,
   isCancelled: () => boolean,
 ): Promise<GenomicRow[]> {
-  const chromCol = getChromColumn(format);
-  const startCol = getStartColumn(format);
-  const endCol = getEndColumn(format);
-
   const results = await runPureBatch(
     rows,
-    async (row) => {
-      const chrom = String(row[chromCol] ?? "");
-      const start = Number(row[startCol] ?? 0);
-      const end = effectiveEnd(row, startCol, endCol);
-
-      return liftOverRegion(
-        chrom,
-        start,
-        end,
-        sourceAssembly,
-        targetAssembly,
-        format,
-        speciesName,
-      );
-    },
+    (row) => liftOverRow(row, options),
     onProgress,
     isCancelled,
   );
-
-  return rows.map((row) => {
-    const result = results.get(row._index);
-    if (!result) return row; // mapping failed or missing — keep unchanged
-
-    const mappedChrom = fromEnsemblChrom(result.chrom, useChrPrefix);
-    const updated: GenomicRow = { ...row, [chromCol]: mappedChrom };
-
-    if (isZeroBased(format)) {
-      // BED: Ensembl 1-based → BED 0-based
-      updated[startCol] = result.start - 1;
-      updated[endCol] = result.end;
-    } else if (startCol === endCol) {
-      // VCF: only POS
-      updated[startCol] = result.start;
-    } else {
-      // GFF3: both start and end, 1-based
-      updated[startCol] = result.start;
-      updated[endCol] = result.end;
-    }
-
-    return updated;
-  });
+  if (isCancelled()) throw new Error("Cancelled");
+  return collectLiftedRows(rows, results, options.targetAssembly);
 }
 
 // ---------------------------------------------------------------------------

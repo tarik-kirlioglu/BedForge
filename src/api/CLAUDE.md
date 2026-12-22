@@ -7,7 +7,7 @@ Ensembl REST API client layer with rate limiting, retry logic, and typed endpoin
 | File | Purpose |
 |------|---------|
 | `throttle.ts` | Token-bucket rate limiter: 14 req/s singleton with queue-based waiting |
-| `ensembl-client.ts` | `ensemblFetch<T>(path, assembly?)`: base HTTP client with throttle, retry on 429, `EnsemblApiError` class |
+| `ensembl-client.ts` | `ensemblFetch<T>(path, assembly?)`: base HTTP client with throttle, retry on 429 and transient failures, `EnsemblApiError` class |
 | `liftover.ts` | `liftOverRegion(chrom, start, end, source, target, format, speciesName)` → mapped coordinates or null |
 | `overlap.ts` | `getGeneOverlaps(chrom, start, end, assembly, format, speciesName)` → gene features array |
 | `sequence.ts` | `getSequence(chrom, start, end, assembly, format, speciesName)` → DNA sequence string |
@@ -51,8 +51,8 @@ All API functions strip `chr` prefix and handle `chrM` → `MT` internally via `
 | 200 | Parse JSON, return typed result |
 | 400 | Throw `EnsemblApiError` — caller skips the row |
 | 404 | Region not found — return empty/null |
-| 429 | Read `Retry-After`, sleep, retry (max 3) |
-| 503 | Throw — surface to user via toast |
+| 429 | Read `Retry-After`, sleep, retry (3 attempts in total) |
+| 502, 503, 504, dropped connection | Retry with a short delay (3 attempts in total), then throw — surface to user via toast |
 
 ## Rules
 
