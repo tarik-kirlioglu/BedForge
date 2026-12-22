@@ -8,6 +8,7 @@ Genomic operation orchestrators. Two categories: API-based (Ensembl) and client-
 |------|---------|------|
 | `operation-runner.ts` | Generic batch processor with concurrency, progress, cancellation | Shared |
 | `liftover-operation.ts` | Convert the whole file between assemblies (e.g. GRCh37 ↔ GRCh38), never a selection: a file has one assembly. Unmappable rows are removed; any failed request or cancel changes nothing. Species-aware | API |
+| `liftover-rows.ts` | Store-free LiftOver rules shared by editor and batch: convert a row, drop unmappable ones, throw if any request failed | API |
 | `annotate-genes.ts` | Fetch gene names from Ensembl, write to name column. Auto-upgrades BED3 → BED4 | API |
 | `clean-intergenic.ts` | Remove rows with no gene overlap | API |
 | `gc-content.ts` | Calculate GC%, add `gc_content` column | API |

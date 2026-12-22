@@ -3,7 +3,10 @@ import type { Assembly } from "../types/genomic";
 
 const BASE_URL = "https://rest.ensembl.org";
 const GRCH37_BASE_URL = "https://grch37.rest.ensembl.org";
-const MAX_RETRIES = 3;
+const MAX_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 500;
+/** Gateway errors that usually clear up on their own */
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
 
 export class EnsemblApiError extends Error {
   constructor(
@@ -35,36 +38,42 @@ function buildUrl(path: string, assembly?: Assembly): string {
 }
 
 /**
- * Fetch from Ensembl REST API with rate limiting and retry on 429.
+ * Fetch from Ensembl REST API with rate limiting. Retries on 429, dropped
+ * connections and gateway errors, then throws the last error.
  * Pass `assembly` for every endpoint that takes coordinates without naming their assembly.
  */
 export async function ensemblFetch<T>(
   path: string,
   assembly?: Assembly,
 ): Promise<T> {
-  await acquireToken();
+  const url = buildUrl(path, assembly);
+  let lastError: unknown;
 
-  for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-    const response = await fetch(buildUrl(path, assembly), {
-      headers: { "Content-Type": "application/json" },
-    });
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    await acquireToken();
+    let retryDelay = RETRY_DELAY_MS * attempt;
 
-    if (response.status === 429) {
-      const retryAfter = parseFloat(
-        response.headers.get("Retry-After") ?? "1",
-      );
-      await sleep(retryAfter * 1000);
-      await acquireToken();
-      continue;
+    try {
+      const response = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+      });
+      if (response.ok) return (await response.json()) as T;
+
+      const error = new EnsemblApiError(response.status, await response.text(), path);
+      if (response.status === 429) {
+        retryDelay = parseFloat(response.headers.get("Retry-After") ?? "1") * 1000;
+      } else if (!TRANSIENT_STATUSES.has(response.status)) {
+        throw error;
+      }
+      lastError = error;
+    } catch (error) {
+      // fetch() rejects with a TypeError when the connection fails
+      if (!(error instanceof TypeError)) throw error;
+      lastError = error;
     }
 
-    if (!response.ok) {
-      const errorBody = await response.text();
-      throw new EnsemblApiError(response.status, errorBody, path);
-    }
-
-    return response.json() as Promise<T>;
+    if (attempt < MAX_ATTEMPTS) await sleep(retryDelay);
   }
 
-  throw new EnsemblApiError(429, "Max retries exceeded", path);
+  throw lastError;
 }

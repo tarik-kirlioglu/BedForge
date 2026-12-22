@@ -59,7 +59,7 @@ Working with BED, VCF, and GFF3 files usually means switching between command-li
 |-----------|-------------|
 | **Filter by Chromosome** | Filter rows by chromosome with checkbox list, species-aware ordering (chrX/Y/M after chr22; S. cerevisiae uses Roman numerals), and quick actions (Autosomes, chr1 Only) |
 | **Intersect / Subtract** | Compare with a second file (BED/VCF/GFF3). Two-axis controls: Action (keep or remove matching rows) × Match Type (any overlap or exact chrom+start+end). Binary search O(N log M) |
-| **LiftOver** | Convert coordinates between assemblies (species with 2+ assemblies) |
+| **LiftOver** | Convert whole files between assemblies (species with 2+ assemblies). Rows with no equivalent are removed and counted; a file with a failed request is not exported |
 | **Clean Intergenic** | Remove rows with no gene overlap |
 | **Sort** | Natural chromosome order + start + end |
 | **Remove Duplicates** | Deduplicate identical records (VCF: position + REF/ALT; GFF3: coordinates + type/strand/attributes) |

@@ -114,7 +114,6 @@ describe("batch pipeline", () => {
       files: [{ id: "f", file: new File([HG19_TP53], "a.bed"), fileName: "a.bed", status: "pending" }] as never,
       species: SPECIES_LIST[0]!,
       assembly: "GRCh37",
-      useChrPrefix: true,
       pipeline: [
         { id: "1", operationId: "liftover", params: { targetAssembly: "GRCh38" } },
         { id: "2", operationId: "annotate", params: {} },

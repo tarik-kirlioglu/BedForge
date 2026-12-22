@@ -182,7 +182,7 @@ BedForge supports 7 model organisms via configurable `SpeciesConfig` in `types/g
 1. **Large files**: BED files can have 1M+ rows. TanStack Virtual renders only visible rows.
 2. **Undo history**: Snapshot-based (rows, columns, format, assembly), max 20 steps. One operation = one step.
 3. **VCF meta lines**: `##` lines preserved verbatim for round-trip export. GFF3 directives (`##gff-version`, `##sequence-region`, etc.) also preserved.
-4. **API errors**: 400 → skip row. 429 → wait, retry. 503 → notify user.
+4. **API errors**: 400 → skip row. 429 → wait, retry. 502/503/504 or dropped connection → retry, then notify user.
 5. **File size limits**: Soft limit at 50MB (warning toast), hard limit at 500MB (blocked). For `.gz` files, limits apply to decompressed size. Streaming decompression aborts early if hard limit exceeded.
 6. **BED formats**: BED3, BED4, BED6, BED12 — auto-detected by column count.
 7. **Gene annotation**: Ensembl overlap API, protein_coding preferred, auto-upgrades BED3 → BED4.

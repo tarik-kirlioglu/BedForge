@@ -7,6 +7,8 @@ export interface OperationResult {
   format: FileFormat;
   /** Assembly the returned coordinates are in; LiftOver changes it */
   assembly: Assembly;
+  /** Something the user should know about this step, e.g. rows it had to remove */
+  notice?: string;
 }
 
 type OperationConfig = { operationId: BatchOperationId; params: Record<string, unknown> };
@@ -199,9 +201,16 @@ async function runOperation(
       const targetAssembly = params.targetAssembly as string;
       const { batchLiftOver } = await import("./batch-api-runners");
       const result = await batchLiftOver(
-        rows, format, assembly, targetAssembly, useChrPrefix, speciesName, onProgress, isCancelled,
+        rows,
+        { sourceAssembly: assembly, targetAssembly, format, useChrPrefix, speciesName },
+        onProgress,
+        isCancelled,
       );
-      return { rows: result, columns, format };
+      const removed = rows.length - result.length;
+      const notice = removed > 0
+        ? `${removed} row${removed !== 1 ? "s" : ""} removed (no equivalent in ${targetAssembly})`
+        : undefined;
+      return { rows: result, columns, format, notice };
     }
 
     case "clean-intergenic": {

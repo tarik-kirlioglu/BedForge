@@ -83,7 +83,6 @@ interface BatchState {
   /** Species and assembly (shared for all files) */
   species: SpeciesConfig | null;
   assembly: Assembly | null;
-  useChrPrefix: boolean;
 
   /** Pipeline: ordered list of operations to apply sequentially */
   pipeline: BatchPipelineStep[];
@@ -119,7 +118,6 @@ const INITIAL_STATE = {
   fileFormat: null,
   species: null,
   assembly: null,
-  useChrPrefix: true,
   pipeline: [],
   isRunning: false,
   progress: null,
@@ -167,7 +165,6 @@ export const useBatchStore = create<BatchState>()((set, get) => ({
         if (!currentFormat && newEntries.length === 1) {
           set({
             fileFormat: parsed.fileFormat,
-            useChrPrefix: parsed.useChrPrefix,
           });
         }
       } catch {
@@ -229,7 +226,7 @@ export const useBatchStore = create<BatchState>()((set, get) => ({
     });
 
     const results: BatchResult[] = [];
-    const { pipeline, species, assembly, useChrPrefix } = state;
+    const { pipeline, species, assembly } = state;
     const speciesName = species?.ensemblName ?? "human";
     const speciesId = species?.id;
 
@@ -261,6 +258,7 @@ export const useBatchStore = create<BatchState>()((set, get) => ({
         let columns = parsed.columns;
         let format = parsed.fileFormat;
         let currentAssembly = assembly ?? "";
+        const notices: string[] = [];
 
         // Apply each pipeline step sequentially
         for (let stepIdx = 0; stepIdx < pipeline.length; stepIdx++) {
@@ -289,7 +287,7 @@ export const useBatchStore = create<BatchState>()((set, get) => ({
             format,
             parsed,
             currentAssembly,
-            useChrPrefix,
+            parsed.useChrPrefix,
             speciesName,
             speciesId,
             (completed, total) => {
@@ -306,6 +304,7 @@ export const useBatchStore = create<BatchState>()((set, get) => ({
           columns = result.columns;
           format = result.format;
           currentAssembly = result.assembly;
+          if (result.notice) notices.push(result.notice);
         }
 
         if (get().cancelRequested) break;
@@ -326,7 +325,12 @@ export const useBatchStore = create<BatchState>()((set, get) => ({
         set((s) => ({
           files: s.files.map((f) =>
             f.id === entry.id
-              ? { ...f, status: "done" as BatchFileStatus, resultRowCount: rows.length }
+              ? {
+                  ...f,
+                  status: "done" as BatchFileStatus,
+                  resultRowCount: rows.length,
+                  notice: notices.length > 0 ? notices.join("; ") : undefined,
+                }
               : f,
           ),
         }));

@@ -14,6 +14,8 @@ export interface BatchFileEntry {
   error?: string;
   rowCount?: number;
   resultRowCount?: number;
+  /** Shown next to a finished file, e.g. rows LiftOver had to remove */
+  notice?: string;
 }
 
 /** Identifiers for batch-compatible operations */
