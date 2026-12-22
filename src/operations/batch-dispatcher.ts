@@ -1,25 +1,53 @@
-import type { FileFormat, GenomicRow } from "../types/genomic";
+import type { Assembly, FileFormat, GenomicRow } from "../types/genomic";
 import type { BatchOperationId, ParsedFile } from "../types/batch";
 
 export interface OperationResult {
   rows: GenomicRow[];
   columns: string[];
   format: FileFormat;
+  /** Assembly the returned coordinates are in; LiftOver changes it */
+  assembly: Assembly;
 }
 
+type OperationConfig = { operationId: BatchOperationId; params: Record<string, unknown> };
+
+/** Run one pipeline step and report which assembly its output is in */
 export async function dispatchOperation(
-  config: { operationId: BatchOperationId; params: Record<string, unknown> },
+  config: OperationConfig,
   rows: GenomicRow[],
   columns: string[],
   format: FileFormat,
-  _parsed: ParsedFile,
-  assembly: string,
+  parsed: ParsedFile,
+  assembly: Assembly,
   useChrPrefix: boolean,
   speciesName: string,
   speciesId: string | undefined,
   onProgress: (completed: number, total: number) => void,
   isCancelled: () => boolean,
 ): Promise<OperationResult> {
+  const result = await runOperation(
+    config, rows, columns, format, parsed, assembly, useChrPrefix,
+    speciesName, speciesId, onProgress, isCancelled,
+  );
+  const outputAssembly = config.operationId === "liftover"
+    ? (config.params.targetAssembly as Assembly)
+    : assembly;
+  return { ...result, assembly: outputAssembly };
+}
+
+async function runOperation(
+  config: OperationConfig,
+  rows: GenomicRow[],
+  columns: string[],
+  format: FileFormat,
+  _parsed: ParsedFile,
+  assembly: Assembly,
+  useChrPrefix: boolean,
+  speciesName: string,
+  speciesId: string | undefined,
+  onProgress: (completed: number, total: number) => void,
+  isCancelled: () => boolean,
+): Promise<Omit<OperationResult, "assembly">> {
   const { operationId, params } = config;
 
   switch (operationId) {
@@ -154,7 +182,7 @@ export async function dispatchOperation(
     case "annotate": {
       const { batchAnnotateGenes } = await import("./batch-api-runners");
       const result = await batchAnnotateGenes(
-        rows, columns, format, speciesName, onProgress, isCancelled,
+        rows, columns, assembly, format, speciesName, onProgress, isCancelled,
       );
       return { rows: result.rows, columns: result.columns, format: result.format };
     }

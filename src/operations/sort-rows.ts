@@ -46,22 +46,7 @@ export function runSort(format: FileFormat, speciesId?: string): void {
     _index: i,
   }));
 
-  // Push current state to history, then replace rows
-  store.updateRows(
-    reindexed.map((row, i) => ({ index: store.rows[i]!._index, row })),
-  );
-
-  // Direct replacement is cleaner for sort — use the store internals
-  useFileStore.setState((state) => {
-    const history = [...state.history.slice(0, state.historyIndex + 1)];
-    history.push(state.rows.map((r) => ({ ...r })));
-    if (history.length > 20) history.shift();
-    return {
-      rows: reindexed,
-      history,
-      historyIndex: history.length - 1,
-    };
-  });
+  store.applyChange({ rows: reindexed });
 
   toast.success("Rows sorted", {
     description: "Natural chromosome order (chr1...chr22, X, Y, M)",

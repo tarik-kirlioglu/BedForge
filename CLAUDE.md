@@ -170,7 +170,7 @@ BedForge supports 7 model organisms via configurable `SpeciesConfig` in `types/g
 
 ## Ensembl REST API
 
-- Base URL: `https://rest.ensembl.org`
+- Base URL: `https://rest.ensembl.org` (current assemblies). GRCh37 uses `https://grch37.rest.ensembl.org`; GRCm38 adds `coord_system_version=GRCm38`. Routed in `ensembl-client.ts` via the `assembly` argument
 - Rate limit: **15 req/s** (we use 14 for safety margin)
 - Content-Type: `application/json`
 - On 429: read `Retry-After` header and wait
@@ -180,7 +180,7 @@ BedForge supports 7 model organisms via configurable `SpeciesConfig` in `types/g
 ## Important Notes
 
 1. **Large files**: BED files can have 1M+ rows. TanStack Virtual renders only visible rows.
-2. **Undo history**: Snapshot-based, max 20 entries.
+2. **Undo history**: Snapshot-based (rows, columns, format, assembly), max 20 steps. One operation = one step.
 3. **VCF meta lines**: `##` lines preserved verbatim for round-trip export. GFF3 directives (`##gff-version`, `##sequence-region`, etc.) also preserved.
 4. **API errors**: 400 → skip row. 429 → wait, retry. 503 → notify user.
 5. **File size limits**: Soft limit at 50MB (warning toast), hard limit at 500MB (blocked). For `.gz` files, limits apply to decompressed size. Streaming decompression aborts early if hard limit exceeded.

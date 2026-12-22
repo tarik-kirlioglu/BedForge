@@ -117,8 +117,8 @@ export function applyFixes(fixTypes: Set<IssueType>): void {
     if (issue.type === "duplicate") duplicateIndices.add(issue.rowIndex);
   }
 
-  // Apply swapped + negative fixes via updateRows
-  const updates: Array<{ index: number; row: Record<string, string | number> }> = [];
+  // Collect swapped + negative fixes
+  const updates = new Map<number, Record<string, string | number>>();
 
   for (const row of store.rows) {
     const changes: Record<string, string | number> = {};
@@ -146,20 +146,20 @@ export function applyFixes(fixTypes: Set<IssueType>): void {
     }
 
     if (hasChange) {
-      updates.push({ index: row._index, row: changes });
+      updates.set(row._index, changes);
     }
   }
 
-  if (updates.length > 0) {
-    store.updateRows(updates);
-  }
+  store.applyChange({
+    rows: store.rows
+      .filter((row) => !duplicateIndices.has(row._index))
+      .map((row) => {
+        const changes = updates.get(row._index);
+        return changes ? { ...row, ...changes } : row;
+      }),
+  });
 
-  // Remove duplicates
-  if (duplicateIndices.size > 0) {
-    store.deleteRows(duplicateIndices);
-  }
-
-  const fixCount = updates.length + duplicateIndices.size;
+  const fixCount = updates.size + duplicateIndices.size;
   toast.success(`Fixed ${fixCount} issue${fixCount !== 1 ? "s" : ""}`, {
     description: [
       swappedIndices.size > 0 ? `${swappedIndices.size} swapped` : "",

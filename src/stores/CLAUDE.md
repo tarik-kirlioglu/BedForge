@@ -6,7 +6,7 @@ Zustand stores for application state management.
 
 | File | Purpose |
 |------|---------|
-| `useFileStore.ts` | Central store: rows, file metadata, format, species, assembly, useChrPrefix, undo/redo history, VCF meta, GFF3 directives. Actions: loadFile, setSpeciesAndAssembly, updateCell, deleteRows, updateRows, addColumn, addRow, undo, redo, reset |
+| `useFileStore.ts` | Central store: rows, file metadata, format, species, assembly, useChrPrefix, undo/redo history, VCF meta, GFF3 directives. Actions: loadFile, setSpeciesAndAssembly, updateCell, deleteRows, updateRows, applyChange, addColumn, addRow, undo, redo, reset |
 | `useSelectionStore.ts` | Row/cell selection: `selectedRowIndices` (Set), `activeCell`, toggle/range/selectAll/clear |
 | `useOperationStore.ts` | Running operation state: isRunning, operationName, progress {completed, total}, isCancelled |
 | `useSearchStore.ts` | Search/Find state: isOpen, query, matchIndices, currentMatchIndex. Actions: open, close, setQuery, setMatches, nextMatch, prevMatch |
@@ -17,9 +17,9 @@ Zustand stores for application state management.
 - All stores use Zustand's `create`. `useFileStore` uses Immer middleware for ergonomic immutable updates. `useBatchStore` uses plain Zustand (no Immer).
 - Store names always start with `use` prefix.
 - No cross-store imports — stores must not read from each other. Components compose multiple stores.
-- `useFileStore` actions push to undo history before mutations. History capped at 20 snapshots.
+- Undo history: `history[historyIndex]` is always the current state. Each snapshot holds rows, columns, fileFormat and assembly, restored together. Up to 20 steps.
+- Never write `history` or call `useFileStore.setState()` from an operation: use one store action per operation (`applyChange({ rows, columns?, fileFormat?, assembly? })` for bulk replacements) so it is exactly one undo step.
 - `useOperationStore.isCancelled` is a flag checked by `operation-runner.ts` between batches.
-- Client-side operations (sort, dedup, merge, slop) may use `useFileStore.setState()` directly for bulk replacements.
 
 ## Additional Zustand Stores
 
@@ -29,9 +29,9 @@ Zustand stores for application state management.
 
 ```
 File Drop → useFileStore.loadFile() → parsers (BED/VCF/GFF3) → rows stored
-Cell Edit → useFileStore.updateCell() → push history → mutate row
+Cell Edit → useFileStore.updateCell() → mutate row → record snapshot
 API Operation → useOperationStore.startOperation() → runner → useFileStore.updateRows()
-Client Operation → useFileStore.setState() directly (sort, merge, etc.)
+Client Operation → useFileStore.applyChange() (sort, merge, etc.)
 Selection → useSelectionStore.toggleRow() / selectRange() / setSelectedRows()
 
 Batch Mode → useBatchStore.enterBatchMode() → addFiles → addPipelineStep (×N) → startProcessing

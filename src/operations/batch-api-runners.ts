@@ -1,17 +1,14 @@
-import { ensemblFetch } from "../api/ensembl-client";
 import { liftOverRegion } from "../api/liftover";
 import { getSequence } from "../api/sequence";
 import { getGeneOverlaps } from "../api/overlap";
 
 import { calculateGCContent } from "../utils/gc-calculator";
-import { fromEnsemblChrom, toEnsemblChrom } from "../utils/chromosome";
+import { fromEnsemblChrom } from "../utils/chromosome";
 import {
   getChromColumn,
   getStartColumn,
   getEndColumn,
   isZeroBased,
-  toEnsemblStart,
-  toEnsemblEnd,
 } from "../utils/format-helpers";
 
 import type { Assembly, FileFormat, GenomicRow } from "../types/genomic";
@@ -81,12 +78,6 @@ function effectiveEnd(
 // 1. Annotate Genes
 // ---------------------------------------------------------------------------
 
-interface GeneFeature {
-  external_name: string;
-  biotype: string;
-  gene_id: string;
-}
-
 /**
  * Annotate rows with gene names from Ensembl overlap API.
  * Returns new rows array, updated columns, and potentially upgraded format.
@@ -95,6 +86,7 @@ interface GeneFeature {
 export async function batchAnnotateGenes(
   rows: GenomicRow[],
   columns: string[],
+  assembly: Assembly,
   format: FileFormat,
   speciesName: string,
   onProgress: (completed: number, total: number) => void,
@@ -111,12 +103,7 @@ export async function batchAnnotateGenes(
       const start = Number(row[startCol] ?? 0);
       const end = effectiveEnd(row, startCol, endCol);
 
-      const ensemblChrom = toEnsemblChrom(chrom);
-      const ensemblStart = toEnsemblStart(start, format);
-      const ensemblEnd = toEnsemblEnd(end, format);
-
-      const path = `/overlap/region/${speciesName}/${ensemblChrom}:${ensemblStart}-${ensemblEnd}?feature=gene;content-type=application/json`;
-      const genes = await ensemblFetch<GeneFeature[]>(path);
+      const genes = await getGeneOverlaps(chrom, start, end, assembly, format, speciesName);
 
       // Prefer protein_coding genes, then take all
       const proteinCoding = genes.filter((g) => g.biotype === "protein_coding");

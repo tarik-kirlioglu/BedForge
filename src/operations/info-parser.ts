@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 
 import { useFileStore } from "../stores/useFileStore";
+import { addExtractedColumns } from "./add-extracted-columns";
 import type { GenomicRow } from "../types/genomic";
 
 export interface InfoFieldSummary {
@@ -100,40 +101,7 @@ export function runExtractInfoFields(keys: string[]): void {
     }
   }
 
-  // Add each column using the store's addColumn
-  // We need to do this in a single history push
-  // Use setState directly for atomic multi-column add
-  useFileStore.setState((state) => {
-    // Push history snapshot
-    const snapshot = state.rows.map((r) => ({ ...r }));
-    const history = [...state.history.slice(0, state.historyIndex + 1)];
-    history.push(snapshot);
-    if (history.length > 20) history.shift();
-
-    const newColumns = [...state.columns];
-    const newRows = state.rows.map((r) => ({ ...r }));
-
-    for (const key of keys) {
-      const colName = `INFO_${key}`;
-      if (!newColumns.includes(colName)) {
-        newColumns.push(colName);
-      }
-      const values = columnValues.get(key)!;
-      for (const row of newRows) {
-        const val = values.get(row._index);
-        if (val !== undefined) {
-          row[colName] = val;
-        }
-      }
-    }
-
-    return {
-      columns: newColumns,
-      rows: newRows,
-      history,
-      historyIndex: history.length - 1,
-    };
-  });
+  addExtractedColumns("INFO_", columnValues);
 
   toast.success(`Extracted ${keys.length} INFO field${keys.length !== 1 ? "s" : ""}`, {
     description: keys.map((k) => `INFO_${k}`).join(", "),

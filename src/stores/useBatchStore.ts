@@ -260,6 +260,7 @@ export const useBatchStore = create<BatchState>()((set, get) => ({
         let rows = parsed.rows;
         let columns = parsed.columns;
         let format = parsed.fileFormat;
+        let currentAssembly = assembly ?? "";
 
         // Apply each pipeline step sequentially
         for (let stepIdx = 0; stepIdx < pipeline.length; stepIdx++) {
@@ -287,7 +288,7 @@ export const useBatchStore = create<BatchState>()((set, get) => ({
             columns,
             format,
             parsed,
-            assembly ?? "",
+            currentAssembly,
             useChrPrefix,
             speciesName,
             speciesId,
@@ -304,6 +305,7 @@ export const useBatchStore = create<BatchState>()((set, get) => ({
           rows = result.rows;
           columns = result.columns;
           format = result.format;
+          currentAssembly = result.assembly;
         }
 
         if (get().cancelRequested) break;

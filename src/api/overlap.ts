@@ -21,7 +21,7 @@ export async function getGeneOverlaps(
   chrom: string,
   start: number,
   end: number,
-  _assembly: Assembly,
+  assembly: Assembly,
   format: FileFormat,
   speciesName = "human",
 ): Promise<GeneOverlap[]> {
@@ -31,5 +31,5 @@ export async function getGeneOverlaps(
 
   const path = `/overlap/region/${speciesName}/${ensemblChrom}:${ensemblStart}-${ensemblEnd}?feature=gene;content-type=application/json`;
 
-  return ensemblFetch<GeneOverlap[]>(path);
+  return ensemblFetch<GeneOverlap[]>(path, assembly);
 }

@@ -9,6 +9,11 @@ interface Interval {
   end: number;
 }
 
+interface IndexedInterval extends Interval {
+  /** Largest end among this interval and all earlier ones in start order */
+  maxEnd: number;
+}
+
 /**
  * Normalize an interval to half-open [start, end) for uniform overlap detection.
  * BED is already half-open. VCF (POS only) becomes [POS, POS+1). GFF3 (inclusive) becomes [start, end+1).
@@ -23,8 +28,8 @@ function toHalfOpen(start: number, end: number, format: FileFormat): { start: nu
 function buildIndex(
   targets: GenomicRow[],
   format: FileFormat,
-): Map<string, Interval[]> {
-  const index = new Map<string, Interval[]>();
+): Map<string, IndexedInterval[]> {
+  const index = new Map<string, IndexedInterval[]>();
   const chromCol = getChromColumn(format);
   const startCol = getStartColumn(format);
   const endCol = getEndColumn(format);
@@ -40,47 +45,45 @@ function buildIndex(
     if (!index.has(chrom)) {
       index.set(chrom, []);
     }
-    index.get(chrom)!.push(iv);
+    index.get(chrom)!.push({ ...iv, maxEnd: iv.end });
   }
 
-  // Sort each chromosome's intervals by start position
+  // Sort by start, then carry the running maximum end. Ends alone are not sorted
+  // when intervals nest, but maxEnd always is, so it is safe to binary search.
   for (const intervals of index.values()) {
     intervals.sort((a, b) => a.start - b.start);
+    let maxEnd = -Infinity;
+    for (const iv of intervals) {
+      maxEnd = Math.max(maxEnd, iv.end);
+      iv.maxEnd = maxEnd;
+    }
   }
 
   return index;
 }
 
-/** Check if a query interval overlaps any interval in a sorted list */
+/** Check if a query interval overlaps any interval in an indexed list */
 function hasOverlap(
-  intervals: Interval[],
+  intervals: IndexedInterval[],
   queryStart: number,
   queryEnd: number,
 ): boolean {
-  // Binary search for first interval that could overlap
+  // Find the first interval that ends after the query starts
   let lo = 0;
-  let hi = intervals.length - 1;
+  let hi = intervals.length;
 
-  while (lo <= hi) {
+  while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (intervals[mid]!.end <= queryStart) {
+    if (intervals[mid]!.maxEnd <= queryStart) {
       lo = mid + 1;
     } else {
-      hi = mid - 1;
+      hi = mid;
     }
   }
 
-  // Check from lo onwards
-  for (let i = lo; i < intervals.length; i++) {
-    const iv = intervals[i]!;
-    if (iv.start >= queryEnd) break; // No more overlaps possible
-    // Overlap: query.start < iv.end && iv.start < query.end
-    if (queryStart < iv.end && iv.start < queryEnd) {
-      return true;
-    }
-  }
-
-  return false;
+  // Every later interval starts at or after this one, so it alone decides
+  const first = intervals[lo];
+  return first !== undefined && first.start < queryEnd;
 }
 
 /** Build a Set of "chrom:start:end" keys for exact match lookups */

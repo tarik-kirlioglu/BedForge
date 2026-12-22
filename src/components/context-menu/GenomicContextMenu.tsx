@@ -99,7 +99,7 @@ export function GenomicContextMenu(): React.ReactElement | null {
   function handleLiftOver(): void {
     close();
     if (!assembly) return;
-    runLiftOver(selectedRows, assembly, targetAssembly, useChrPrefix, fileFormat!, ensemblName);
+    runLiftOver(assembly, targetAssembly, useChrPrefix, fileFormat!, ensemblName);
   }
 
   function handleCleanIntergenic(): void {
@@ -328,10 +328,10 @@ export function GenomicContextMenu(): React.ReactElement | null {
           {hasLiftOver && (
             <MenuItem
               label={`LiftOver → ${targetAssembly}`}
-              sublabel={`${selectedRows.length} region${selectedRows.length !== 1 ? "s" : ""}`}
+              sublabel="All rows"
               icon={<IconLiftOver />}
               onClick={handleLiftOver}
-              disabled={isRunning || selectedRows.length === 0}
+              disabled={isRunning || rows.length === 0}
             />
           )}
 
@@ -473,7 +473,7 @@ export function GenomicContextMenu(): React.ReactElement | null {
           />
           <MenuItem
             label="Remove Duplicates"
-            sublabel="By coordinates"
+            sublabel={isBed ? "By coordinates" : "Identical records"}
             icon={<IconDedup />}
             onClick={handleRemoveDuplicates}
             disabled={rows.length === 0}

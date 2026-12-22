@@ -17,7 +17,7 @@ interface OperationDef {
 const OPERATIONS: OperationDef[] = [
   // Client-side — no params
   { id: "sort", label: "Sort", description: "Natural chromosome order", formats: ["bed", "vcf", "gff3"], isApi: false, hasParams: false },
-  { id: "dedup", label: "Remove Duplicates", description: "By chrom:start:end", formats: ["bed", "vcf", "gff3"], isApi: false, hasParams: false },
+  { id: "dedup", label: "Remove Duplicates", description: "Identical records", formats: ["bed", "vcf", "gff3"], isApi: false, hasParams: false },
   { id: "merge", label: "Merge Regions", description: "Overlapping intervals", formats: ["bed"], isApi: false, hasParams: false },
   { id: "validate", label: "Validate & Fix", description: "Auto-fix coordinates", formats: ["bed"], isApi: false, hasParams: false },
 
