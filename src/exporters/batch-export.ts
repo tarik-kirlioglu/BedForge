@@ -11,6 +11,7 @@ export function exportFileContent(
   parsed: ParsedFile,
   rows: GenomicRow[],
   columns: string[],
+  assemblyChanged = false,
 ): string {
   const format = parsed.fileFormat;
 
@@ -23,7 +24,7 @@ export function exportFileContent(
   }
 
   if (isBedFamily(format)) {
-    return exportBed(rows, format as BedFormat, columns);
+    return exportBed(rows, format as BedFormat, columns, parsed.bedHeader, assemblyChanged);
   }
 
   // Fallback: tab-separated
@@ -37,6 +38,8 @@ export function getBatchExportFileName(
   originalName: string,
   operationSuffix: string,
 ): string {
+  // Operations can change the columns, so peak files are written as plain BED
+  originalName = originalName.replace(/\.(narrow|broad)peak(\.gz)?$/i, ".bed");
   // Strip extension
   const lastDot = originalName.lastIndexOf(".");
   const base = lastDot > 0 ? originalName.slice(0, lastDot) : originalName;

@@ -311,7 +311,9 @@ export const useBatchStore = create<BatchState>()((set, get) => ({
 
         // Export to text
         const exportParsed = { ...parsed, fileFormat: format };
-        const content = exportFileContent(exportParsed, rows, columns);
+        const content = exportFileContent(
+          exportParsed, rows, columns, currentAssembly !== (assembly ?? ""),
+        );
 
         // Build composite suffix from all pipeline steps
         const suffix = pipeline

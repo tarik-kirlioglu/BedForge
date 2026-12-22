@@ -11,10 +11,11 @@ import {
   SOFT_SIZE_LIMIT,
   HARD_SIZE_LIMIT,
 } from "../utils/decompress";
+import { EMPTY_BED_HEADER } from "../types/bed";
 import type { ParsedFile } from "../types/batch";
 
 const ACCEPTED_EXTENSIONS = [
-  ".bed", ".bed3", ".bed4", ".bed6", ".bed12",
+  ".bed", ".bed3", ".bed4", ".bed6", ".bed12", ".narrowpeak", ".broadpeak",
   ".vcf", ".gff3", ".gff", ".txt", ".tsv",
 ];
 
@@ -75,6 +76,7 @@ export function parseContent(content: string, fileName: string): ParsedFile {
       vcfMeta: result.vcfFile.meta,
       vcfSampleNames: result.vcfFile.sampleNames,
       gff3Directives: [],
+      bedHeader: EMPTY_BED_HEADER,
       useChrPrefix: detectChrPrefix(firstChrom),
     };
   }
@@ -90,6 +92,7 @@ export function parseContent(content: string, fileName: string): ParsedFile {
       vcfMeta: [],
       vcfSampleNames: [],
       gff3Directives: result.directives,
+      bedHeader: EMPTY_BED_HEADER,
       useChrPrefix: detectChrPrefix(firstSeqid),
     };
   }
@@ -105,6 +108,7 @@ export function parseContent(content: string, fileName: string): ParsedFile {
     vcfMeta: [],
     vcfSampleNames: [],
     gff3Directives: [],
+    bedHeader: result.header,
     useChrPrefix: detectChrPrefix(firstChrom),
   };
 }

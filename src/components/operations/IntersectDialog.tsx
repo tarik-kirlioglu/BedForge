@@ -22,7 +22,7 @@ function getFormatLabel(format: FileFormat): string {
 function getAcceptExtensions(format: FileFormat): string {
   if (format === "vcf") return ".vcf,.txt,.tsv";
   if (format === "gff3") return ".gff3,.gff,.txt,.tsv";
-  return ".bed,.bed3,.bed4,.bed6,.bed12,.txt,.tsv";
+  return ".bed,.bed3,.bed4,.bed6,.bed12,.narrowPeak,.broadPeak,.txt,.tsv";
 }
 
 function detectFormatFromName(fileName: string, fallback: FileFormat): FileFormat {

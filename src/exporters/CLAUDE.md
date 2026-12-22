@@ -7,6 +7,8 @@ Converts in-memory row data back to BED/VCF/GFF3 text format and triggers browse
 | File | Purpose |
 |------|---------|
 | `bed-exporter.ts` | `exportBed(rows, format, columns)` → tab-separated BED string matching detected format |
+| `bed-header.ts` | `getCurrentHeaderLines()`: original header lines without what edits made untrue (`db`/`browser position` after LiftOver, `type`/column names after a layout change) |
+| `current-file.ts` | `exportCurrentBed(rows)`: BED export for the file open in the editor |
 | `vcf-exporter.ts` | `exportVcf(rows, meta, headerColumns, sampleNames)` → complete VCF with preserved `##` headers |
 | `gff3-exporter.ts` | `exportGff3(rows, directives)` → complete GFF3 with preserved `##` directives |
 | `download.ts` | `downloadFile(content, fileName)` → triggers browser download via Blob + programmatic `<a>` click |

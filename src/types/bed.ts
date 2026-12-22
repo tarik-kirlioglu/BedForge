@@ -62,3 +62,11 @@ export function extraBedColumn(position: number): string {
 export function isBedFileColumn(column: string): boolean {
   return BED_COLUMNS.bed12.includes(column) || /^field\d+$/.test(column);
 }
+
+/** Lines before the first region (`track`, `browser`, `#`) and the layout they describe */
+export interface BedHeader {
+  lines: string[];
+  columnCount: number;
+}
+
+export const EMPTY_BED_HEADER: BedHeader = { lines: [], columnCount: 0 };

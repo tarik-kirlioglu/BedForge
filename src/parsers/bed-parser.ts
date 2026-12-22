@@ -1,4 +1,4 @@
-import type { BedFormat } from "../types/bed";
+import type { BedFormat, BedHeader } from "../types/bed";
 import { BED_COLUMNS, extraBedColumn } from "../types/bed";
 import type { GenomicRow } from "../types/genomic";
 
@@ -6,24 +6,27 @@ export interface BedParseResult {
   format: BedFormat;
   rows: GenomicRow[];
   columns: string[];
+  header: BedHeader;
 }
 
 /** Parse BED file text into typed rows */
 export function parseBed(text: string): BedParseResult {
   const lines = text.split("\n");
   const dataLines: string[] = [];
+  const headerLines: string[] = [];
 
   for (const raw of lines) {
     const line = raw.replace(/\r$/, "");
     if (!line.trim()) continue;
-    if (line.startsWith("#")) continue;
-    if (line.startsWith("track")) continue;
-    if (line.startsWith("browser")) continue;
+    if (/^(#|track|browser)/.test(line)) {
+      if (dataLines.length === 0) headerLines.push(line);
+      continue;
+    }
     dataLines.push(line);
   }
 
   if (dataLines.length === 0) {
-    return { format: "bed3", rows: [], columns: BED_COLUMNS.bed3 };
+    return { format: "bed3", rows: [], columns: BED_COLUMNS.bed3, header: { lines: headerLines, columnCount: 3 } };
   }
 
   const format = detectBedFormatFromLine(dataLines[0]!);
@@ -72,7 +75,7 @@ export function parseBed(text: string): BedParseResult {
     rows.push(row);
   }
 
-  return { format, rows, columns };
+  return { format, rows, columns, header: { lines: headerLines, columnCount: columns.length } };
 }
 
 /** Split a line into fields. Supports both tab and space delimiters. */
