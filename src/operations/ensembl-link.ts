@@ -1,31 +1,30 @@
 import { toast } from "sonner";
 
-import type { GenomicRow, FileFormat, SpeciesConfig } from "../types/genomic";
+import type { Assembly, GenomicRow, FileFormat, SpeciesConfig } from "../types/genomic";
 import { getChromColumn, getStartColumn, getEndColumn, isZeroBased } from "../utils/format-helpers";
-import { toEnsemblChrom } from "../utils/chromosome";
+import { fromEnsemblChrom, toEnsemblChrom } from "../utils/chromosome";
 
 /**
- * Open selected regions in Ensembl Genome Browser.
+ * Open selected regions in the Ensembl Genome Browser, or in UCSC for assemblies
+ * that Ensembl no longer shows.
  * Single region: direct link. Multiple: bounding region with 10% padding.
- * Ensembl URL uses 1-based inclusive coordinates.
+ * Both use 1-based inclusive coordinates.
  */
-export function openInEnsembl(
+export function openInBrowser(
   rows: readonly GenomicRow[],
   format: FileFormat,
   species?: SpeciesConfig | null,
+  assembly?: Assembly | null,
 ): void {
   if (rows.length === 0) {
     toast.error("No rows selected");
     return;
   }
 
-  const browserBase = species?.browserBase ?? "https://www.ensembl.org";
-  const browserSpecies = species?.browserSpecies ?? "Homo_sapiens";
-
   if (rows.length === 1) {
     const row = rows[0]!;
     const { chrom, start, end } = getEnsemblCoords(row, format);
-    const url = `${browserBase}/${browserSpecies}/Location/View?r=${encodeURIComponent(`${chrom}:${start}-${end}`)}`;
+    const url = getBrowserUrl(chrom, start, end, species, assembly);
     window.open(url, "_blank");
     return;
   }
@@ -49,7 +48,7 @@ export function openInEnsembl(
   const paddedEnd = maxEnd + padding;
 
   const ensemblChrom = toEnsemblChrom(firstChrom);
-  const url = `${browserBase}/${browserSpecies}/Location/View?r=${encodeURIComponent(`${ensemblChrom}:${paddedStart}-${paddedEnd}`)}`;
+  const url = getBrowserUrl(ensemblChrom, paddedStart, paddedEnd, species, assembly);
   window.open(url, "_blank");
 
   if (sameChrRows.length < rows.length) {
@@ -57,6 +56,24 @@ export function openInEnsembl(
       description: `Showing ${sameChrRows.length} regions on ${firstChrom}`,
     });
   }
+}
+
+/** Build a link to a 1-based region in a browser that shows the given assembly */
+function getBrowserUrl(
+  ensemblChrom: string,
+  start: number,
+  end: number,
+  species?: SpeciesConfig | null,
+  assembly?: Assembly | null,
+): string {
+  const config = species?.assemblies.find((a) => a.name === assembly);
+  if (config?.ucscDb) {
+    const region = `${fromEnsemblChrom(ensemblChrom, true)}:${start}-${end}`;
+    return `https://genome.ucsc.edu/cgi-bin/hgTracks?db=${config.ucscDb}&position=${encodeURIComponent(region)}`;
+  }
+  const base = config?.browserBase ?? species?.browserBase ?? "https://www.ensembl.org";
+  const browserSpecies = species?.browserSpecies ?? "Homo_sapiens";
+  return `${base}/${browserSpecies}/Location/View?r=${encodeURIComponent(`${ensemblChrom}:${start}-${end}`)}`;
 }
 
 function getChromValue(row: GenomicRow, format: FileFormat): string {
