@@ -23,7 +23,7 @@ export function exportFileContent(
   }
 
   if (isBedFamily(format)) {
-    return exportBed(rows, format as BedFormat);
+    return exportBed(rows, format as BedFormat, columns);
   }
 
   // Fallback: tab-separated

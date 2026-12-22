@@ -1,3 +1,4 @@
+import { describeFailedRows } from "./failed-rows";
 import type { Assembly, FileFormat, GenomicRow } from "../types/genomic";
 import type { BatchOperationId, ParsedFile } from "../types/batch";
 
@@ -186,7 +187,12 @@ async function runOperation(
       const result = await batchAnnotateGenes(
         rows, columns, assembly, format, speciesName, onProgress, isCancelled,
       );
-      return { rows: result.rows, columns: result.columns, format: result.format };
+      return {
+        rows: result.rows,
+        columns: result.columns,
+        format: result.format,
+        notice: describeFailedRows(result.failedCount, "not annotated"),
+      };
     }
 
     case "gc-content": {
@@ -194,7 +200,12 @@ async function runOperation(
       const result = await batchGCContent(
         rows, columns, assembly, format, speciesName, onProgress, isCancelled,
       );
-      return { rows: result.rows, columns: result.columns, format };
+      return {
+        rows: result.rows,
+        columns: result.columns,
+        format,
+        notice: describeFailedRows(result.failedCount, "without GC content"),
+      };
     }
 
     case "liftover": {
@@ -218,7 +229,12 @@ async function runOperation(
       const result = await batchCleanIntergenic(
         rows, assembly, format, speciesName, onProgress, isCancelled,
       );
-      return { rows: result, columns, format };
+      return {
+        rows: result.rows,
+        columns,
+        format,
+        notice: describeFailedRows(result.failedCount, "kept unchecked"),
+      };
     }
 
     default:

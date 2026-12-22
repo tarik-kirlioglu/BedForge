@@ -25,7 +25,7 @@ Working with BED, VCF, and GFF3 files usually means switching between command-li
 |-----------|-------------|--------|
 | **LiftOver** | Convert the whole file between assemblies (e.g. GRCh37 ↔ GRCh38). Rows with no equivalent are removed (undoable) | Ensembl API |
 | **Annotate Genes** | Fetch gene names from Ensembl overlap endpoint; auto-upgrades BED3 to BED4 | Ensembl API |
-| **GC Content** | Calculate GC% for each region; adds `gc_content` column | Ensembl API |
+| **GC Content** | Calculate GC% for each region; adds `gc_content` column, exported after the standard BED fields | Ensembl API |
 | **Clean Intergenic** | Remove rows with no gene overlap | Ensembl API |
 | **Sort** | Natural chromosome order (1-22, X, Y, M) + start + end. Species-aware: S. cerevisiae uses Roman numeral ordering | Client |
 | **Remove Duplicates** | Remove duplicate records, keeping the first. BED: coordinates; VCF: position + REF/ALT; GFF3: coordinates + type/strand/attributes | Client |

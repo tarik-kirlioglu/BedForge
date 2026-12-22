@@ -2,6 +2,8 @@ import { toast } from "sonner";
 
 import { useFileStore } from "../stores/useFileStore";
 import { useOperationStore } from "../stores/useOperationStore";
+import { findFailedRows } from "./failed-rows";
+import { showFinishedToast } from "./finish-toast";
 import { runBatchOperation } from "./operation-runner";
 import { getGeneOverlaps } from "../api/overlap";
 import { getChromColumn, getStartColumn, getEndColumn } from "../utils/format-helpers";
@@ -63,6 +65,8 @@ export async function runAnnotateGenes(
       return names.length > 0 ? names.join(",") : ".";
     });
 
+    const failedRows = findFailedRows(targetRows, results);
+
     // Apply gene names
     const store = useFileStore.getState();
     const columns = store.columns;
@@ -90,9 +94,12 @@ export async function runAnnotateGenes(
     const annotated = [...results.values()].filter((v) => v !== ".").length;
     const unannotated = results.size - annotated;
 
-    toast.success("Gene annotation complete", {
-      id: toastId,
-      description: `${annotated} annotated, ${unannotated} intergenic`,
+    showFinishedToast({
+      toastId,
+      title: "Gene annotation complete",
+      summary: `${annotated} annotated, ${unannotated} intergenic`,
+      failedRows,
+      failureOutcome: "not annotated",
     });
   } catch (error) {
     toast.error("Gene annotation failed", {
